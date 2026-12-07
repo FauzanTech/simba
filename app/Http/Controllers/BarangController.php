@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Barang;
+use App\Models\SatuanBarang;
 use App\Services\AuditService;
 use App\Support\Pesan;
 use App\Support\Teks;
@@ -10,6 +11,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class BarangController extends Controller
@@ -21,6 +24,8 @@ class BarangController extends Controller
         'merek' => 'Merek',
         'tipe' => 'Tipe',
         'stok_minimum' => 'Stok minimum',
+        'satuan_nama' => 'Nama satuan',
+        'faktor' => 'Faktor konversi',
     ];
 
     public function index(Request $request): View
@@ -45,7 +50,7 @@ class BarangController extends Controller
     public function simpan(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'kode' => ['required', 'regex:/^\d{10,20}$/', 'unique:barang,kode'],
+            'kode' => ['nullable', 'regex:/^\d{10,20}$/', 'unique:barang,kode'],
             'nama_baku' => ['required', 'string', 'max:255'],
             'satuan' => ['required', 'string', 'max:50'],
             'merek' => ['nullable', 'string', 'max:100'],
@@ -58,8 +63,10 @@ class BarangController extends Controller
             return back()->withInput()->withErrors(['nama_baku' => 'Sudah ada barang aktif dengan nama yang sama.']);
         }
 
+        // Barang baru belum tentu sudah punya kode SAKTI saat BST dibuat: beri kode sementara, ganti lewat Ubah.
+        $kode = Teks::bersih($data['kode'] ?? '') ?: $this->kodeSementara();
         $barang = Barang::query()->create([
-            'kode' => $data['kode'],
+            'kode' => $kode,
             'nama_baku' => $nama,
             'satuan' => Teks::bersih($data['satuan']),
             'merek' => Teks::bersih($data['merek'] ?? '') ?: null,
@@ -69,7 +76,11 @@ class BarangController extends Controller
         ]);
         AuditService::catat('tambah', 'barang', $barang->id, null, $barang->only(['kode', 'nama_baku', 'satuan']));
 
-        $redirect = redirect()->route('barang.index', ['q' => $barang->kode])->with('sukses', 'Barang ditambahkan. Stok awalnya 0; isi lewat Barang Masuk atau Impor UC.');
+        $pesan = 'Barang ditambahkan. Stok awalnya 0; isi lewat Barang Masuk.';
+        if ($barang->kodeSementara()) {
+            $pesan .= ' Kodenya masih sementara (' . $barang->kode . '): ganti dengan kode SAKTI lewat Ubah setelah barangnya diinput di SAKTI.';
+        }
+        $redirect = redirect()->route('barang.index', ['q' => $barang->kode])->with('sukses', $pesan);
         $mirip = $this->namaMirip($barang);
         if ($mirip !== []) {
             $redirect->with('peringatan', 'Ada barang aktif dengan nama mirip: ' . implode('; ', $mirip) . '. Pastikan bukan duplikat.');
@@ -80,18 +91,29 @@ class BarangController extends Controller
 
     public function edit(Barang $barang): View
     {
-        return view('barang.form', ['barang' => $barang, 'punyaMutasi' => $barang->mutasi()->exists()]);
+        $barang->load('satuanTambahan');
+
+        return view('barang.form', [
+            'barang' => $barang,
+            'punyaMutasi' => $barang->mutasi()->exists(),
+            'maksSatuan' => (int) config('simba.maks_satuan_tambahan', 2),
+        ]);
     }
 
     public function perbarui(Request $request, Barang $barang): RedirectResponse
     {
-        $data = $request->validate([
+        $aturan = [
             'nama_baku' => ['required', 'string', 'max:255'],
             'satuan' => ['required', 'string', 'max:50'],
             'merek' => ['nullable', 'string', 'max:100'],
             'tipe' => ['nullable', 'string', 'max:150'],
             'stok_minimum' => ['nullable', 'integer', 'min:0', 'max:1000000'],
-        ], Pesan::validasi(), self::ATRIBUT);
+        ];
+        $sementara = $barang->kodeSementara();
+        if ($sementara) {
+            $aturan['kode'] = ['nullable', 'regex:/^\d{10,20}$/', Rule::unique('barang', 'kode')->ignore($barang->id)];
+        }
+        $data = $request->validate($aturan, Pesan::validasi(), self::ATRIBUT);
 
         $nama = Teks::bersih($data['nama_baku']);
         if ($barang->aktif) {
@@ -101,18 +123,22 @@ class BarangController extends Controller
             }
         }
 
-        $sebelum = $barang->only(['nama_baku', 'satuan', 'merek', 'tipe', 'stok_minimum']);
+        $sebelum = $barang->only(['kode', 'nama_baku', 'satuan', 'merek', 'tipe', 'stok_minimum']);
         $barang->nama_baku = $nama;
         // Satuan menentukan arti angka stok, jadi dikunci begitu barang punya riwayat mutasi.
         if (! $barang->mutasi()->exists()) {
             $barang->satuan = Teks::bersih($data['satuan']);
+        }
+        if ($sementara && ! empty($data['kode'])) {
+            $barang->kode = $data['kode'];
+            $barang->kelompok = null; // diisi ulang dari kode baru saat disimpan
         }
         $barang->merek = Teks::bersih($data['merek'] ?? '') ?: null;
         $barang->tipe = Teks::bersih($data['tipe'] ?? '') ?: null;
         $barang->stok_minimum = (int) ($data['stok_minimum'] ?? 0);
         $barang->save();
 
-        AuditService::catat('ubah', 'barang', $barang->id, $sebelum, $barang->only(['nama_baku', 'satuan', 'merek', 'tipe', 'stok_minimum']));
+        AuditService::catat('ubah', 'barang', $barang->id, $sebelum, $barang->only(['kode', 'nama_baku', 'satuan', 'merek', 'tipe', 'stok_minimum']));
 
         return redirect()->route('barang.index', ['q' => $barang->kode, 'status' => 'semua'])->with('sukses', 'Data barang diperbarui.');
     }
@@ -137,7 +163,42 @@ class BarangController extends Controller
         return back()->with('sukses', $barang->aktif ? 'Barang diaktifkan.' : 'Barang dinonaktifkan.');
     }
 
-    /** Pencarian untuk layar Barang Keluar (ketik nama, tampil semua varian beserta sisa stok). */
+    /** Tambah satuan pembelian (mis. Lusin = 12 Buah). Maksimal sesuai config simba.maks_satuan_tambahan. */
+    public function tambahSatuan(Request $request, Barang $barang): RedirectResponse
+    {
+        $maks = (int) config('simba.maks_satuan_tambahan', 2);
+        $data = $request->validate([
+            'satuan_nama' => ['required', 'string', 'max:50'],
+            'faktor' => ['required', 'integer', 'min:2', 'max:1000'],
+        ], array_merge(Pesan::validasi(), ['faktor.min' => 'Faktor konversi minimal :min (1 satuan = beberapa satuan terkecil).']), self::ATRIBUT);
+
+        $nama = Teks::bersih($data['satuan_nama']);
+        if (mb_strtolower($nama) === mb_strtolower((string) $barang->satuan)) {
+            return back()->withErrors(['satuan_nama' => 'Itu sama dengan satuan terkecil barang ini.']);
+        }
+        if ($barang->satuanTambahan()->count() >= $maks) {
+            return back()->withErrors(['satuan_nama' => "Maksimal {$maks} satuan pembelian tambahan per barang."]);
+        }
+        if ($barang->satuanTambahan()->whereRaw('LOWER(nama) = ?', [mb_strtolower($nama)])->exists()) {
+            return back()->withErrors(['satuan_nama' => 'Satuan itu sudah terdaftar untuk barang ini.']);
+        }
+
+        $satuan = $barang->satuanTambahan()->create(['nama' => $nama, 'faktor' => (int) $data['faktor']]);
+        AuditService::catat('tambah_satuan', 'barang', $barang->id, null, ['nama' => $nama, 'faktor' => $satuan->faktor]);
+
+        return back()->with('sukses', "Satuan {$nama} ditambahkan: 1 {$nama} = {$satuan->faktor} {$barang->satuan}.");
+    }
+
+    public function hapusSatuan(Barang $barang, SatuanBarang $satuan): RedirectResponse
+    {
+        abort_unless((int) $satuan->barang_id === (int) $barang->id, 404);
+        AuditService::catat('hapus_satuan', 'barang', $barang->id, ['nama' => $satuan->nama, 'faktor' => $satuan->faktor]);
+        $satuan->delete();
+
+        return back()->with('sukses', 'Satuan dihapus. BST lama tetap menyimpan satuan yang dipakai saat itu.');
+    }
+
+    /** Pencarian untuk layar Barang Keluar (hanya barang aktif, beserta sisa stok). */
     public function cari(Request $request): JsonResponse
     {
         $kata = trim((string) $request->query('q', ''));
@@ -158,6 +219,44 @@ class BarangController extends Controller
             'satuan' => $b->satuan,
             'stok' => (int) $b->stok_saat_ini,
         ])->values());
+    }
+
+    /** Pencarian untuk layar Barang Masuk: barang nonaktif ikut tampil (akan diaktifkan lagi saat BST terbit). */
+    public function cariMasuk(Request $request): JsonResponse
+    {
+        $kata = trim((string) $request->query('q', ''));
+        if (mb_strlen($kata) < 2) {
+            return response()->json([]);
+        }
+
+        $hasil = Barang::query()->cari($kata)->with('satuanTambahan')
+            ->orderByDesc('aktif')->orderBy('nama_baku')->limit(30)->get();
+
+        return response()->json($hasil->map(function (Barang $b) {
+            $opsi = [['nama' => $b->satuan, 'faktor' => 1]];
+            foreach ($b->satuanTambahan as $s) {
+                $opsi[] = ['nama' => $s->nama, 'faktor' => (int) $s->faktor];
+            }
+
+            return [
+                'id' => $b->id,
+                'kode' => $b->kode,
+                'nama' => $b->nama_baku,
+                'satuan' => $b->satuan,
+                'stok' => (int) $b->stok_saat_ini,
+                'aktif' => (bool) $b->aktif,
+                'opsi' => $opsi,
+            ];
+        })->values());
+    }
+
+    private function kodeSementara(): string
+    {
+        do {
+            $kode = 'TMP-' . strtoupper(Str::random(8));
+        } while (Barang::query()->where('kode', $kode)->exists());
+
+        return $kode;
     }
 
     /** @return string[] */

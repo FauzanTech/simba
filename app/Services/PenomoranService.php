@@ -26,11 +26,21 @@ class PenomoranService
         return $nomor;
     }
 
-    /** Pola memakai {no} (4 digit) dan {tahun}. Contoh: "{no}/NPB/{tahun}" => "0007/NPB/2026". */
+    /** Nomor yang akan dipakai berikutnya (hanya untuk tampilan; tidak mengunci dan tidak menaikkan penghitung). */
+    public function pratinjau(string $jenis, int $tahun): int
+    {
+        return (int) DB::table('penomoran')->where('jenis', $jenis)->where('tahun', $tahun)->value('terakhir') + 1;
+    }
+
+    /**
+     * Pola: {no} = nomor 4 digit ("0007"), {n} = nomor apa adanya ("7"), {tahun} = tahun.
+     * Contoh: "{no}/NPB/{tahun}" => "0007/NPB/2026"; "BAST/B-{n}/7309/KA.040/{tahun}" => "BAST/B-271/7309/KA.040/2026".
+     */
     public function format(string $pola, int $nomor, int $tahun): string
     {
         return strtr($pola, [
             '{no}' => str_pad((string) $nomor, 4, '0', STR_PAD_LEFT),
+            '{n}' => (string) $nomor,
             '{tahun}' => (string) $tahun,
         ]);
     }

@@ -29,6 +29,12 @@ class Pengaturan extends Model
         'permintaan_bawaan' => 'ATK',
         'pola_nomor_keluar' => '{no}/NPB/{tahun}',
         'tampilkan_nomor_nota' => '1',
+        // Berita Acara Serah Terima (BST) barang masuk
+        'pola_nomor_bst' => 'BAST/B-{n}/7309/KA.040/{tahun}',
+        'bst_pihak1_jabatan' => 'Pemberi Barang',
+        'bst_pihak2_nama' => '',
+        'bst_pihak2_alamat' => 'Jl. Sultan Hasanuddin No. 36',
+        'bst_pihak2_jabatan' => 'Staf Sub Bagian Umum',
     ];
 
     /** @var array<string, string>|null */

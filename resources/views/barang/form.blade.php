@@ -10,12 +10,17 @@
         @method('PUT')
     @endif
 
-    @if ($barang->exists)
+    @if ($barang->exists && ! $barang->kodeSementara())
         <label>Kode barang (SAKTI) <input type="text" value="{{ $barang->kode }}" disabled></label>
+    @elseif ($barang->exists)
+        <label>Kode barang: sementara ({{ $barang->kode }})
+            <input type="text" name="kode" value="{{ old('kode') }}" inputmode="numeric" placeholder="isi kode SAKTI bila sudah ada">
+            <small class="catatan">Kosongkan untuk tetap memakai kode sementara. Setelah diganti dengan kode SAKTI (10-20 digit), kode tidak bisa diubah lagi.</small>
+        </label>
     @else
         <label>Kode barang (SAKTI, 10-20 digit)
-            <input type="text" name="kode" value="{{ old('kode') }}" inputmode="numeric" required>
-            <small class="catatan">Daftarkan barangnya di SAKTI lebih dulu agar kode dan namanya sama.</small>
+            <input type="text" name="kode" value="{{ old('kode') }}" inputmode="numeric" placeholder="boleh dikosongkan">
+            <small class="catatan">Barang baru yang belum punya kode SAKTI? Kosongkan: SIMBA memberi kode sementara, ganti lewat Ubah setelah barangnya diinput di SAKTI.</small>
         </label>
     @endif
     <label>Nama barang (identik dengan SAKTI)
@@ -40,4 +45,43 @@
         <a href="{{ route('barang.index') }}" class="btn btn-ghost">Batal</a>
     </div>
 </form>
+
+@if ($barang->exists)
+    <h2>Satuan pembelian (konversi ke satuan terkecil)</h2>
+    <div class="kartu form-kotak">
+        <p class="muted kecil" style="margin-top:0">Dipakai di Barang Masuk. Contoh: satuan terkecil “{{ $barang->satuan }}”, lalu tambah “Lusin” dengan faktor 12. Menerima 2 Lusin menambah stok 24 {{ $barang->satuan }}, dan BST mencetak hasil konversinya.</p>
+        @if ($barang->satuanTambahan->count() > 0)
+            <table class="tabel" style="margin-bottom:12px">
+                <thead><tr><th>Satuan</th><th class="r">Faktor</th><th></th></tr></thead>
+                <tbody>
+                @foreach ($barang->satuanTambahan as $s)
+                    <tr>
+                        <td>{{ $s->nama }}</td>
+                        <td class="r">1 {{ $s->nama }} = {{ $s->faktor }} {{ $barang->satuan }}</td>
+                        <td class="r">
+                            <form method="post" action="{{ route('barang.satuan.hapus', [$barang, $s]) }}" class="inline" onsubmit="return confirm('Hapus satuan ini?')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-ghost btn-kecil">Hapus</button>
+                            </form>
+                        </td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+        @endif
+        @if ($barang->satuanTambahan->count() < $maksSatuan)
+            <form method="post" action="{{ route('barang.satuan.tambah', $barang) }}">
+                @csrf
+                <div class="grid-3" style="margin-bottom:0">
+                    <label>Nama satuan <input type="text" name="satuan_nama" maxlength="50" placeholder="mis. Lusin, Box, Rim" required></label>
+                    <label>1 satuan ini = berapa {{ $barang->satuan }}? <input type="number" name="faktor" min="2" max="1000" placeholder="mis. 12" required></label>
+                </div>
+                <div class="aksi"><button type="submit" class="btn">Tambah satuan</button></div>
+            </form>
+        @else
+            <p class="muted kecil" style="margin:0">Batas {{ $maksSatuan }} satuan pembelian tambahan per barang sudah tercapai.</p>
+        @endif
+    </div>
+@endif
 @endsection

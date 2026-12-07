@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Barang;
 use App\Models\BarangKeluar;
+use App\Models\BarangMasuk;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
@@ -22,6 +23,7 @@ class DashboardController extends Controller
                 ->whereColumn('stok_saat_ini', '<', 'stok_minimum')
                 ->count(),
             'nota_hari_ini' => BarangKeluar::query()->where('status', 'terbit')->whereDate('tanggal', $hariIni->toDateString())->count(),
+            'bst_belum_sakti' => BarangMasuk::query()->where('status', 'terbit')->whereNull('diinput_sakti_pada')->count(),
             'nota_bulan_ini' => BarangKeluar::query()->where('status', 'terbit')
                 ->whereYear('tanggal', $hariIni->year)->whereMonth('tanggal', $hariIni->month)->count(),
         ];

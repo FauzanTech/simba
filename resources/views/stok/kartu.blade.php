@@ -34,6 +34,8 @@
             <td class="kecil">
                 @if ($m->ref_tipe === 'barang_keluar' && $m->ref_id && $bolehNota)
                     <a href="{{ route('keluar.show', $m->ref_id) }}">Nota</a>
+                @elseif ($m->ref_tipe === 'barang_masuk' && $m->ref_id)
+                    <a href="{{ route('masuk.show', $m->ref_id) }}">BST</a>
                 @elseif ($m->ref_tipe === 'impor_batch')
                     Impor UC #{{ $m->ref_id }}
                 @elseif ($m->ref_tipe === 'barang_keluar')

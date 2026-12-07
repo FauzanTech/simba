@@ -27,7 +27,7 @@ class Barang extends Model
         static::saving(function (Barang $b) {
             // nama_kunci hanya terisi untuk barang aktif -> unique mencegah nama aktif ganda (BR-08)
             $b->nama_kunci = $b->aktif ? Teks::kunci((string) $b->nama_baku) : null;
-            if (blank($b->kelompok) && filled($b->kode)) {
+            if (blank($b->kelompok) && filled($b->kode) && ctype_digit((string) $b->kode)) {
                 $b->kelompok = substr((string) $b->kode, 0, 7);
             }
         });
@@ -36,6 +36,16 @@ class Barang extends Model
     public function mutasi(): HasMany
     {
         return $this->hasMany(MutasiStok::class, 'barang_id');
+    }
+
+    public function satuanTambahan(): HasMany
+    {
+        return $this->hasMany(SatuanBarang::class, 'barang_id')->orderBy('faktor');
+    }
+
+    public function kodeSementara(): bool
+    {
+        return str_starts_with((string) $this->kode, 'TMP-');
     }
 
     public function scopeAktif(Builder $q): Builder

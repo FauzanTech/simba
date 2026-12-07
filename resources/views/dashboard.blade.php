@@ -1,19 +1,59 @@
 @extends('layouts.app')
 @section('judul', 'Dashboard')
 @section('isi')
-<h1>Dashboard</h1>
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Beranda · SIMBA</p>
+        <h1>Ringkasan persediaan</h1>
+        <p class="page-intro">Pantau kondisi barang dan aktivitas pengelolaan persediaan BPS Kabupaten Pangkajene dan Kepulauan.</p>
+    </div>
+</div>
 
 <div class="kartu-ringkas">
-    <div class="kartu"><div class="angka">{{ number_format($ringkas['barang_aktif'], 0, ',', '.') }}</div><div class="label">Barang aktif</div></div>
-    <div class="kartu"><div class="angka">{{ $ringkas['stok_kosong'] }}</div><div class="label">Barang aktif stok kosong</div></div>
-    <div class="kartu"><div class="angka">{{ $ringkas['menipis'] }}</div><div class="label">Di bawah stok minimum</div></div>
-    <div class="kartu"><div class="angka">{{ $ringkas['nota_hari_ini'] }}</div><div class="label">Nota hari ini</div></div>
-    <div class="kartu"><div class="angka">{{ $ringkas['nota_bulan_ini'] }}</div><div class="label">Nota bulan ini</div></div>
+    <div class="kartu kartu-stat">
+        <div class="label">Barang aktif</div>
+        <div class="angka">{{ number_format($ringkas['barang_aktif'], 0, ',', '.') }}</div>
+        <div class="stat-note">Dalam master persediaan</div>
+    </div>
+    <div class="kartu kartu-stat stat-warn">
+        <div class="label">Stok kosong</div>
+        <div class="angka">{{ number_format($ringkas['stok_kosong'], 0, ',', '.') }}</div>
+        <div class="stat-note">Barang aktif tanpa stok</div>
+    </div>
+    <div class="kartu kartu-stat stat-orange">
+        <div class="label">Perlu ditambah</div>
+        <div class="angka">{{ number_format($ringkas['menipis'], 0, ',', '.') }}</div>
+        <div class="stat-note">Di bawah stok minimum</div>
+    </div>
+    <div class="kartu kartu-stat">
+        <div class="label">BST belum diinput ke SAKTI</div>
+        <div class="angka"><a href="{{ route('masuk.index', ['sakti' => 'belum']) }}">{{ number_format($ringkas['bst_belum_sakti'], 0, ',', '.') }}</a></div>
+        <div class="stat-note">Perlu tindak lanjut</div>
+    </div>
+    <div class="kartu kartu-stat">
+        <div class="label">Nota hari ini</div>
+        <div class="angka">{{ number_format($ringkas['nota_hari_ini'], 0, ',', '.') }}</div>
+        <div class="stat-note">Nota pengambilan barang</div>
+    </div>
+    <div class="kartu kartu-stat">
+        <div class="label">Nota bulan ini</div>
+        <div class="angka">{{ number_format($ringkas['nota_bulan_ini'], 0, ',', '.') }}</div>
+        <div class="stat-note">Akumulasi bulan berjalan</div>
+    </div>
 </div>
 
 <div class="dua">
-    <div>
-        <h2>Nota terbaru</h2>
+    <section class="panel">
+        <div class="panel-heading">
+            <div>
+                <h2>Nota terbaru</h2>
+                <p class="muted">Aktivitas pengeluaran barang terakhir.</p>
+            </div>
+            @if (auth()->user()->punyaPeran('admin', 'pengurus_barang', 'operator_sakti', 'pimpinan'))
+                <a href="{{ route('keluar.index') }}" class="tautan-lanjut">Lihat semua</a>
+            @endif
+        </div>
+        <div class="table-scroll">
         <table class="tabel">
             <thead><tr><th>Nomor</th><th>Tanggal</th><th>Penerima</th><th>Status</th></tr></thead>
             <tbody>
@@ -35,9 +75,17 @@
             @endforelse
             </tbody>
         </table>
-    </div>
-    <div>
-        <h2>Perlu perhatian (stok kosong / menipis)</h2>
+        </div>
+    </section>
+    <section class="panel">
+        <div class="panel-heading">
+            <div>
+                <h2>Perlu perhatian</h2>
+                <p class="muted">Barang yang kosong atau di bawah stok minimum.</p>
+            </div>
+            <a href="{{ route('stok.index') }}" class="tautan-lanjut">Lihat stok</a>
+        </div>
+        <div class="table-scroll">
         <table class="tabel">
             <thead><tr><th>Barang</th><th class="r">Stok</th><th class="r">Min</th></tr></thead>
             <tbody>
@@ -52,6 +100,7 @@
             @endforelse
             </tbody>
         </table>
-    </div>
+        </div>
+    </section>
 </div>
 @endsection

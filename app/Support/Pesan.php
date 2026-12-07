@@ -11,6 +11,7 @@ final class Pesan
             'required' => ':attribute wajib diisi.',
             'string' => ':attribute harus berupa teks.',
             'integer' => ':attribute harus berupa bilangan bulat.',
+            'numeric' => ':attribute harus berupa angka.',
             'min' => ':attribute minimal :min.',
             'max' => ':attribute maksimal :max.',
             'unique' => ':attribute sudah dipakai.',

@@ -39,7 +39,7 @@
     <tbody>
     @forelse ($barang as $b)
         <tr class="{{ $b->aktif ? '' : 'redup' }}">
-            <td class="kecil">{{ $b->kode }}</td>
+            <td class="kecil">{{ $b->kode }}@if ($b->kodeSementara()) <span class="badge badge-warn">sementara</span>@endif</td>
             <td>{{ $b->nama_baku }}@if ($b->merek || $b->tipe) <span class="muted kecil">· {{ $b->merek }} {{ $b->tipe }}</span>@endif</td>
             <td>{{ $b->satuan }}</td>
             <td class="r">{{ number_format($b->stok_saat_ini, 0, ',', '.') }}</td>
