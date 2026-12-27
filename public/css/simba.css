@@ -156,6 +156,7 @@ h3 { font-size: 14px; line-height: 20px; font-weight: 600; margin: 24px 0 12px; 
 .arus-minggu:hover .arus-tip, .arus-minggu:focus-visible .arus-tip { display: block; }
 .arus-minggu:nth-child(-n+2) .arus-tip { left: 0; transform: none; } .arus-minggu:nth-last-child(-n+2) .arus-tip { left: auto; right: 0; transform: none; }
 .arus-label { grid-column: 2; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-top: 8px; text-align: center; color: var(--abu); font-size: 12px; line-height: 16px; white-space: nowrap; }
+@media (min-width: 901px) and (max-width: 1240px) { .arus-label span:nth-child(even) { visibility: hidden; } }
 .arus-kosong { margin: 20px 0 0; padding: 32px 0; color: var(--abu); max-width: 56ch; }
 details.tabel-data { margin-top: 16px; } details.tabel-data summary { cursor: pointer; color: var(--biru); font-size: 13px; width: max-content; } details.tabel-data .tabel-wadah { margin-top: 12px; }
 .tindak-baris { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--garis); }

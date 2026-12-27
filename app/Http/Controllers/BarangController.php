@@ -119,9 +119,11 @@ class BarangController extends Controller
 
     public function perbarui(Request $request, Barang $barang): RedirectResponse
     {
+        // Satuan menentukan arti angka stok, jadi dikunci begitu barang punya riwayat mutasi (kolomnya tidak ikut terkirim).
+        $satuanTerkunci = $barang->mutasi()->exists();
         $aturan = [
             'nama_baku' => ['required', 'string', 'max:255'],
-            'satuan' => ['required', 'string', 'max:50'],
+            'satuan' => [$satuanTerkunci ? 'nullable' : 'required', 'string', 'max:50'],
             'merek' => ['nullable', 'string', 'max:100'],
             'tipe' => ['nullable', 'string', 'max:150'],
             'stok_minimum' => ['nullable', 'integer', 'min:0', 'max:1000000'],
@@ -144,8 +146,7 @@ class BarangController extends Controller
         $sebelum = $barang->only(['kode', 'nama_baku', 'satuan', 'merek', 'tipe', 'stok_minimum', 'kategori_id']);
         $namaBerubah = Teks::kunci($nama) !== Teks::kunci((string) $barang->nama_baku);
         $barang->nama_baku = $nama;
-        // Satuan menentukan arti angka stok, jadi dikunci begitu barang punya riwayat mutasi.
-        if (! $barang->mutasi()->exists()) {
+        if (! $satuanTerkunci) {
             $barang->satuan = Teks::bersih($data['satuan']);
         }
         if ($sementara && ! empty($data['kode'])) {

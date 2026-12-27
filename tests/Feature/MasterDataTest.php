@@ -5,12 +5,14 @@ namespace Tests\Feature;
 use App\Models\Barang;
 use App\Models\JejakAudit;
 use App\Models\Pegawai;
+use App\Models\Pengaturan;
 use App\Models\SatuanBarang;
 use App\Models\User;
 use App\Services\StokService;
 use App\Support\Peran;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 /** Alur master: barang (UAT 6, 7), pegawai, pengguna, pengaturan. */
@@ -21,7 +23,7 @@ class MasterDataTest extends TestCase
     private function user(string $peran = Peran::PENGURUS): User
     {
         return User::query()->create([
-            'name' => 'Uji ' . $peran, 'username' => 'uji_' . $peran, 'email' => "uji_{$peran}@simba.local",
+            'name' => 'Uji '.$peran, 'username' => 'uji_'.$peran, 'email' => "uji_{$peran}@simba.local",
             'password' => 'rahasia123', 'role' => $peran, 'aktif' => true,
         ]);
     }
@@ -108,6 +110,20 @@ class MasterDataTest extends TestCase
         $this->assertSame('Buah', $b->satuan, 'setelah ada mutasi satuan terkunci');
         $this->assertSame('Pensil 2B HB', $b->nama_baku, 'nama tetap boleh dibetulkan');
         $this->assertSame(10, $b->stok_saat_ini);
+    }
+
+    public function test_barang_yang_punya_mutasi_tetap_bisa_diubah_lewat_formulir(): void
+    {
+        $this->actingAs($this->user());
+        $b = $this->barang();
+        $this->put(route('barang.perbarui', $b), ['nama_baku' => 'Pensil 2B'])->assertSessionHasErrors('satuan');
+
+        // Kolom satuan yang terkunci berstatus disabled, jadi browser tidak mengirimkannya.
+        $this->isiStok($b, 10);
+        $this->put(route('barang.perbarui', $b), ['nama_baku' => 'Pensil 2B', 'stok_minimum' => 5])->assertSessionHasNoErrors();
+        $b->refresh();
+        $this->assertSame(5, $b->stok_minimum);
+        $this->assertSame('Buah', $b->satuan);
     }
 
     public function test_satuan_pembelian_tambahan_maksimal_dua_dan_aturannya(): void
@@ -259,7 +275,7 @@ class MasterDataTest extends TestCase
 
         $this->put(route('pengguna.perbarui', $rina), ['name' => 'Rina S.', 'role' => Peran::PPK, 'aktif' => '1', 'password' => 'baru-sekali-123']);
         $this->assertTrue($rina->fresh()->aktif);
-        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('baru-sekali-123', $rina->fresh()->getRawOriginal('password')));
+        $this->assertTrue(Hash::check('baru-sekali-123', $rina->fresh()->getRawOriginal('password')));
     }
 
     public function test_admin_aktif_terakhir_tidak_bisa_dinonaktifkan_atau_diturunkan(): void
@@ -308,7 +324,7 @@ class MasterDataTest extends TestCase
         $this->put(route('pengaturan.perbarui'), $this->dataPengaturan(['admin_gudang_nama' => 'Hj. Nurhayati']))
             ->assertSessionHasNoErrors()->assertSessionHas('sukses');
         $this->get(route('pengaturan.edit'))->assertOk()->assertSee('Hj. Nurhayati');
-        $this->assertSame('197001011995032001', \App\Models\Pengaturan::ambil('admin_gudang_nip'));
+        $this->assertSame('197001011995032001', Pengaturan::ambil('admin_gudang_nip'));
     }
 
     public function test_pola_nomor_wajib_memuat_penanda_dan_nomor_bst_tidak_boleh_mundur(): void

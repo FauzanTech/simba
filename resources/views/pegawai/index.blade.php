@@ -20,10 +20,10 @@
         <h2 class="judul-kartu">Tempel banyak sekaligus</h2>
         <form method="post" action="{{ route('pegawai.impor') }}">
             @csrf
-            <label>Satu pegawai per baris: Nama, NIP, Unit kerja, Jabatan
+            <label>Satu pegawai per baris: Nama | NIP | Unit kerja | Jabatan
                 <textarea name="daftar" rows="7" placeholder="Salin dari Excel (kolom dipisah tab) atau ketik dengan tanda |">{{ old('daftar') }}</textarea>
             </label>
-            <small class="catatan">Hanya Nama yang wajib. Nama yang sudah ada dilewati.</small>
+            <small class="catatan">Pisahkan kolom dengan tanda | atau salin langsung dari Excel. Koma tidak memisahkan kolom karena dipakai di gelar. Hanya Nama yang wajib. Nama yang sudah ada dilewati.</small>
             <div class="aksi"><button type="submit" class="btn">Tambahkan</button></div>
         </form>
     </div>
