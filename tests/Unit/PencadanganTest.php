@@ -30,6 +30,72 @@ class PencadanganTest extends TestCase
         return new Pencadangan(['host' => '127.0.0.1', 'port' => 3306, 'database' => 'simba', 'username' => 'root', 'password' => 'a"b\\c'], $this->dir, null, 'mysqldump', 'mysql', $hari);
     }
 
+    private function hapusPohon(string $dir): void
+    {
+        foreach (glob($dir . '/{,.}*', GLOB_BRACE) ?: [] as $f) {
+            if (in_array(basename($f), ['.', '..'], true)) {
+                continue;
+            }
+            is_dir($f) ? $this->hapusPohon($f) : unlink($f);
+        }
+        @rmdir($dir);
+    }
+
+    public function test_salin_lampiran_bertahap_melewati_yang_sudah_ada_dan_memperbaiki_yang_terpotong(): void
+    {
+        $akar = sys_get_temp_dir() . '/simba-uji-lampiran-' . bin2hex(random_bytes(4));
+        $sumber = $akar . '/sumber/lampiran-nota';
+        $salinan = $akar . '/salinan';
+        mkdir($sumber . '/2026', 0775, true);
+        mkdir($sumber . '/2027', 0775, true);
+        file_put_contents($sumber . '/2026/a.pdf', 'AAAA');
+        file_put_contents($sumber . '/2026/b.jpg', 'BB');
+        file_put_contents($sumber . '/2027/c.png', 'C');
+        try {
+            $this->assertSame(3, Pencadangan::salinLampiran($sumber, $salinan));
+            $this->assertSame('AAAA', file_get_contents($salinan . '/lampiran-nota/2026/a.pdf'));
+            $this->assertSame('C', file_get_contents($salinan . '/lampiran-nota/2027/c.png'));
+            $this->assertSame(0, Pencadangan::salinLampiran($sumber, $salinan), 'kedua kali tidak ada yang baru');
+
+            file_put_contents($sumber . '/2027/d.pdf', 'DDD');
+            $this->assertSame(1, Pencadangan::salinLampiran($sumber, $salinan), 'hanya yang baru');
+
+            unlink($sumber . '/2026/b.jpg');
+            $this->assertSame(0, Pencadangan::salinLampiran($sumber, $salinan));
+            $this->assertFileExists($salinan . '/lampiran-nota/2026/b.jpg', 'lampiran yang dihapus di SIMBA tetap aman di salinan');
+
+            file_put_contents($salinan . '/lampiran-nota/2026/a.pdf', 'AA'); // salinan terpotong
+            $this->assertSame(1, Pencadangan::salinLampiran($sumber, $salinan));
+            $this->assertSame('AAAA', file_get_contents($salinan . '/lampiran-nota/2026/a.pdf'));
+        } finally {
+            $this->hapusPohon($akar);
+        }
+    }
+
+    public function test_salin_lampiran_tanpa_folder_sumber_tidak_gagal(): void
+    {
+        $this->assertSame(0, Pencadangan::salinLampiran('/folder/yang/tidak/ada', sys_get_temp_dir() . '/simba-tak-dipakai'));
+    }
+
+    public function test_rotasi_cadangan_tidak_menyentuh_folder_lampiran(): void
+    {
+        $akar = sys_get_temp_dir() . '/simba-uji-rotasi-' . bin2hex(random_bytes(4));
+        mkdir($akar . '/lampiran-nota/2026', 0775, true);
+        file_put_contents($akar . '/lampiran-nota/2026/a.pdf', 'AAAA');
+        foreach (range(1, 5) as $i) {
+            file_put_contents($akar . "/simba-2020010{$i}-000000.sql.gz", 'x');
+        }
+        try {
+            $layanan = new Pencadangan(['host' => '127.0.0.1', 'port' => 3306, 'database' => 'simba', 'username' => 'root', 'password' => ''], $akar, null, 'mysqldump', 'mysql', 30);
+            $dihapus = $layanan->bersihkan($akar, new DateTimeImmutable('2026-12-08'));
+
+            $this->assertCount(2, $dihapus, 'lima cadangan tua: tiga terbaru selalu disisakan');
+            $this->assertFileExists($akar . '/lampiran-nota/2026/a.pdf');
+        } finally {
+            $this->hapusPohon($akar);
+        }
+    }
+
     public function test_waktu_dibaca_dari_nama_berkas(): void
     {
         $w = Pencadangan::waktuDariNama('simba-20261204-180005.sql.gz');

@@ -87,7 +87,12 @@ class CadanganController extends Controller
     public function unduh(string $nama): Response
     {
         abort_unless(preg_match(Pencadangan::POLA_BERKAS, $nama) === 1, 404);
-        $jalur = Pencadangan::dariKonfigurasi()->folder() . DIRECTORY_SEPARATOR . $nama;
+        try {
+            $folder = Pencadangan::dariKonfigurasi()->folder();
+        } catch (RuntimeException) {
+            abort(404); // koneksi bukan MySQL/MariaDB: tidak ada cadangan yang bisa diunduh
+        }
+        $jalur = $folder . DIRECTORY_SEPARATOR . $nama;
         abort_unless(is_file($jalur), 404);
         AuditService::catat('unduh_cadangan', 'sistem', null, null, ['berkas' => $nama]);
 

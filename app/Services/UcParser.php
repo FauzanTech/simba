@@ -17,9 +17,9 @@ final class UcParser
     /**
      * @return array{meta: array<string, string|null>, baris: array<int, array<string, mixed>>}
      */
-    public static function baca(string $path): array
+    public static function baca(string $path, ?string $namaAsli = null): array
     {
-        $rows = XlsxReader::bacaSheetPertama($path);
+        $rows = self::bacaBaris($path, $namaAsli);
         [$barisJudul, $kolom] = self::cariJudul($rows);
         if ($barisJudul === null) {
             throw new RuntimeException('Format tidak dikenali: baris judul "Kode Barang", "Nama Barang", "Satuan", "Saldo" tidak ditemukan. Pastikan ini berkas Bahan Opname (UC) dari SAKTI.');
@@ -34,6 +34,18 @@ final class UcParser
             }
             $kode = Teks::bersih($sel[$kolom['kode']] ?? null);
             if (! preg_match('/^\d{10,20}$/', $kode)) {
+                // Kolom kode yang dibuka lalu disimpan Excel sebagai Angka berubah menjadi 1,01031E+15 dan kehilangan digitnya.
+                // Jangan dilewati diam-diam: tandai sebagai galat agar pengguna tahu barisnya tidak ikut.
+                if (preg_match('/^\d+([.,]\d+)?[eE]\+?\d+$/', $kode)) {
+                    $hasil[] = [
+                        'baris_ke' => $nomor,
+                        'kode' => $kode,
+                        'nama' => Teks::bersih($sel[$kolom['nama']] ?? null),
+                        'satuan' => Teks::bersih($sel[$kolom['satuan']] ?? null) ?: '-',
+                        'saldo' => null,
+                        'galat' => 'Kode barang rusak (' . $kode . '): kolom kode tersimpan sebagai Angka. Format kolom Kode Barang sebagai Teks lalu ekspor ulang.',
+                    ];
+                }
                 continue; // judul halaman, footer, baris kosong
             }
 
@@ -66,6 +78,26 @@ final class UcParser
         }
 
         return ['meta' => $meta, 'baris' => $hasil];
+    }
+
+    /**
+     * XLSX dikenali dari isinya (berkas ZIP), bukan dari namanya. Nama asli dipakai untuk pesan yang jelas bila
+     * ekstensi dan isi tidak sepadan.
+     *
+     * @return array<int, array<int, string|null>>
+     */
+    private static function bacaBaris(string $path, ?string $namaAsli): array
+    {
+        $zip = (string) @file_get_contents($path, false, null, 0, 4) === "PK\x03\x04";
+        $ekstensi = $namaAsli === null ? null : strtolower(pathinfo($namaAsli, PATHINFO_EXTENSION));
+        if ($ekstensi === 'xlsx' && ! $zip) {
+            throw new RuntimeException('Berkas rusak atau bukan .xlsx yang sebenarnya. Ekspor ulang dari SAKTI, atau simpan ulang dari Excel sebagai .xlsx.');
+        }
+        if ($ekstensi === 'csv' && $zip) {
+            throw new RuntimeException('Berkas berekstensi .csv tetapi isinya berkas Excel. Ubah ekstensinya menjadi .xlsx.');
+        }
+
+        return $zip ? XlsxReader::bacaSheetPertama($path) : CsvReader::bacaBaris($path);
     }
 
     /**

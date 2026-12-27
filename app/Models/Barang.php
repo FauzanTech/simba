@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Support\Teks;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Barang extends Model
@@ -12,7 +13,7 @@ class Barang extends Model
     protected $table = 'barang';
 
     // stok_saat_ini sengaja tidak mass-assignable: hanya StokService yang boleh mengubahnya.
-    protected $fillable = ['kode', 'nama_baku', 'kelompok', 'merek', 'tipe', 'satuan', 'stok_minimum', 'aktif'];
+    protected $fillable = ['kode', 'nama_baku', 'kelompok', 'kategori_id', 'merek', 'tipe', 'satuan', 'stok_minimum', 'aktif'];
 
     protected $attributes = ['aktif' => true, 'stok_minimum' => 0, 'stok_saat_ini' => 0];
 
@@ -36,6 +37,11 @@ class Barang extends Model
     public function mutasi(): HasMany
     {
         return $this->hasMany(MutasiStok::class, 'barang_id');
+    }
+
+    public function kategori(): BelongsTo
+    {
+        return $this->belongsTo(Kategori::class, 'kategori_id');
     }
 
     public function satuanTambahan(): HasMany
@@ -76,7 +82,7 @@ class Barang extends Model
     /**
      * Penyaring bersama untuk daftar barang dan layar stok.
      *
-     * @param  array{q?: ?string, status?: ?string, kelompok?: ?string, stok?: ?string}  $f
+     * @param  array{q?: ?string, status?: ?string, kelompok?: ?string, kategori?: ?string, stok?: ?string}  $f
      */
     public function scopeSaring(Builder $q, array $f): Builder
     {
@@ -90,6 +96,11 @@ class Barang extends Model
         }
         if (! empty($f['kelompok'])) {
             $q->where('kelompok', $f['kelompok']);
+        }
+        if (($f['kategori'] ?? '') === 'tanpa') {
+            $q->whereNull('kategori_id');
+        } elseif (! empty($f['kategori'])) {
+            $q->where('kategori_id', (int) $f['kategori']);
         }
 
         $stok = $f['stok'] ?? '';

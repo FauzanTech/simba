@@ -6,7 +6,7 @@
 @endphp
 <h1>Kartu Persediaan <small>{{ $barang->nama_baku }}</small></h1>
 
-<div class="kartu" style="margin-bottom:12px">
+<div class="kartu jarak">
     <span class="muted kecil">Kode</span> {{ $barang->kode }} ·
     <span class="muted kecil">Satuan</span> {{ $barang->satuan }} ·
     <span class="muted kecil">Stok saat ini</span> <strong>{{ number_format($barang->stok_saat_ini, 0, ',', '.') }}</strong>
@@ -17,10 +17,12 @@
     <label>Dari <input type="date" name="dari" value="{{ $dari }}"></label>
     <label>Sampai <input type="date" name="sampai" value="{{ $sampai }}"></label>
     <button type="submit" class="btn">Terapkan</button>
+    <a href="{{ route('laporan.excel', ['jenis' => 'kartu', 'barang' => $barang->id, 'dari' => $dari, 'sampai' => $sampai]) }}" class="btn"><x-ikon nama="unduh" /> Excel</a>
+    <a href="{{ route('laporan.pdf', ['jenis' => 'kartu', 'barang' => $barang->id, 'dari' => $dari, 'sampai' => $sampai]) }}" target="_blank" class="btn"><x-ikon nama="cetak" /> PDF / Cetak</a>
     <a href="{{ route('stok.index') }}" class="btn btn-ghost">Kembali ke stok</a>
 </form>
 
-<table class="tabel">
+<div class="tabel-wadah"><table class="tabel">
     <thead><tr><th>Tanggal</th><th>Jenis</th><th>Dokumen</th><th class="r">Masuk</th><th class="r">Keluar</th><th class="r">Saldo</th><th>Keterangan</th><th>Oleh</th></tr></thead>
     <tbody>
     @if ($dari)
@@ -30,7 +32,7 @@
         @php $m = $b['mutasi']; @endphp
         <tr>
             <td>{{ $m->tanggal->format('d/m/Y') }}</td>
-            <td>{{ $m->labelJenis() }}</td>
+            <td class="tetap"><span class="arah {{ $m->jumlah > 0 ? 'arah-masuk' : 'arah-keluar' }}"></span>{{ $m->labelJenis() }}</td>
             <td class="kecil">
                 @if ($m->ref_tipe === 'barang_keluar' && $m->ref_id && $bolehNota)
                     <a href="{{ route('keluar.show', $m->ref_id) }}">Nota</a>
@@ -52,5 +54,5 @@
         <tr><td colspan="8" class="muted">Belum ada mutasi pada rentang ini.</td></tr>
     @endforelse
     </tbody>
-</table>
+</table></div>
 @endsection

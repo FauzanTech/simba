@@ -3,13 +3,17 @@
 namespace App\Http\Controllers;
 
 use App\Models\Barang;
+use App\Models\Kategori;
+use App\Models\Pengaturan;
 use App\Models\SatuanBarang;
 use App\Services\AuditService;
+use App\Support\NamaMirip;
 use App\Support\Pesan;
 use App\Support\Teks;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -24,6 +28,7 @@ class BarangController extends Controller
         'merek' => 'Merek',
         'tipe' => 'Tipe',
         'stok_minimum' => 'Stok minimum',
+        'kategori_id' => 'Kategori',
         'satuan_nama' => 'Nama satuan',
         'faktor' => 'Faktor konversi',
     ];
@@ -34,17 +39,22 @@ class BarangController extends Controller
         $stok = (string) $request->query('stok', '');
 
         $barang = Barang::query()
-            ->saring($request->only(['q', 'status', 'kelompok', 'stok']) + ['status' => $status])
-            ->orderBy('nama_baku')->paginate(50)->withQueryString();
-        $kelompok = Barang::query()->select('kelompok', DB::raw('count(*) as jumlah'))
+            ->saring($request->only(['q', 'status', 'kelompok', 'kategori', 'stok']) + ['status' => $status])
+            ->with('kategori')->orderBy('nama_baku')->paginate(50)->withQueryString();
+        $kelompok = Barang::query()->select('kelompok', DB::raw('count(*) as jumlah'))->whereNotNull('kelompok')
             ->groupBy('kelompok')->orderBy('kelompok')->get();
 
-        return view('barang.index', compact('barang', 'kelompok', 'status', 'stok'));
+        $kategori = Kategori::query()->orderBy('nama')->get();
+
+        return view('barang.index', compact('barang', 'kelompok', 'kategori', 'status', 'stok'));
     }
 
     public function baru(): View
     {
-        return view('barang.form', ['barang' => new Barang()]);
+        return view('barang.form', [
+            'barang' => new Barang(['stok_minimum' => Pengaturan::stokMinimumBawaan()]),
+            'kategori' => Kategori::query()->orderBy('nama')->get(),
+        ]);
     }
 
     public function simpan(Request $request): RedirectResponse
@@ -56,6 +66,7 @@ class BarangController extends Controller
             'merek' => ['nullable', 'string', 'max:100'],
             'tipe' => ['nullable', 'string', 'max:150'],
             'stok_minimum' => ['nullable', 'integer', 'min:0', 'max:1000000'],
+            'kategori_id' => ['nullable', 'integer', 'exists:kategori,id'],
         ], Pesan::validasi(), self::ATRIBUT);
 
         $nama = Teks::bersih($data['nama_baku']);
@@ -71,19 +82,24 @@ class BarangController extends Controller
             'satuan' => Teks::bersih($data['satuan']),
             'merek' => Teks::bersih($data['merek'] ?? '') ?: null,
             'tipe' => Teks::bersih($data['tipe'] ?? '') ?: null,
-            'stok_minimum' => (int) ($data['stok_minimum'] ?? 0),
+            'stok_minimum' => (int) ($data['stok_minimum'] ?? Pengaturan::stokMinimumBawaan()),
+            'kategori_id' => ! empty($data['kategori_id']) ? (int) $data['kategori_id'] : null,
             'aktif' => true,
         ]);
-        AuditService::catat('tambah', 'barang', $barang->id, null, $barang->only(['kode', 'nama_baku', 'satuan']));
+        AuditService::catat('tambah', 'barang', $barang->id, null, $barang->only(['kode', 'nama_baku', 'satuan', 'kategori_id']));
 
         $pesan = 'Barang ditambahkan. Stok awalnya 0; isi lewat Barang Masuk.';
         if ($barang->kodeSementara()) {
-            $pesan .= ' Kodenya masih sementara (' . $barang->kode . '): ganti dengan kode SAKTI lewat Ubah setelah barangnya diinput di SAKTI.';
+            $pesan .= ' Kodenya masih sementara ('.$barang->kode.'): ganti dengan kode SAKTI lewat Ubah setelah barangnya diinput di SAKTI.';
         }
         $redirect = redirect()->route('barang.index', ['q' => $barang->kode])->with('sukses', $pesan);
-        $mirip = $this->namaMirip($barang);
-        if ($mirip !== []) {
-            $redirect->with('peringatan', 'Ada barang aktif dengan nama mirip: ' . implode('; ', $mirip) . '. Pastikan bukan duplikat.');
+        $mirip = $this->peringatanMirip($barang);
+        if ($mirip !== null) {
+            $redirect->with('peringatan', $mirip);
+        }
+        $varian = $this->infoVarian($barang);
+        if ($varian !== null) {
+            $redirect->with('info', $varian);
         }
 
         return $redirect;
@@ -95,8 +111,9 @@ class BarangController extends Controller
 
         return view('barang.form', [
             'barang' => $barang,
+            'kategori' => Kategori::query()->orderBy('nama')->get(),
             'punyaMutasi' => $barang->mutasi()->exists(),
-            'maksSatuan' => (int) config('simba.maks_satuan_tambahan', 2),
+            'maksSatuan' => Pengaturan::maksSatuanTambahan(),
         ]);
     }
 
@@ -108,6 +125,7 @@ class BarangController extends Controller
             'merek' => ['nullable', 'string', 'max:100'],
             'tipe' => ['nullable', 'string', 'max:150'],
             'stok_minimum' => ['nullable', 'integer', 'min:0', 'max:1000000'],
+            'kategori_id' => ['nullable', 'integer', 'exists:kategori,id'],
         ];
         $sementara = $barang->kodeSementara();
         if ($sementara) {
@@ -123,7 +141,8 @@ class BarangController extends Controller
             }
         }
 
-        $sebelum = $barang->only(['kode', 'nama_baku', 'satuan', 'merek', 'tipe', 'stok_minimum']);
+        $sebelum = $barang->only(['kode', 'nama_baku', 'satuan', 'merek', 'tipe', 'stok_minimum', 'kategori_id']);
+        $namaBerubah = Teks::kunci($nama) !== Teks::kunci((string) $barang->nama_baku);
         $barang->nama_baku = $nama;
         // Satuan menentukan arti angka stok, jadi dikunci begitu barang punya riwayat mutasi.
         if (! $barang->mutasi()->exists()) {
@@ -136,24 +155,35 @@ class BarangController extends Controller
         $barang->merek = Teks::bersih($data['merek'] ?? '') ?: null;
         $barang->tipe = Teks::bersih($data['tipe'] ?? '') ?: null;
         $barang->stok_minimum = (int) ($data['stok_minimum'] ?? 0);
+        $barang->kategori_id = ! empty($data['kategori_id']) ? (int) $data['kategori_id'] : null;
         $barang->save();
 
-        AuditService::catat('ubah', 'barang', $barang->id, $sebelum, $barang->only(['kode', 'nama_baku', 'satuan', 'merek', 'tipe', 'stok_minimum']));
+        AuditService::catat('ubah', 'barang', $barang->id, $sebelum, $barang->only(['kode', 'nama_baku', 'satuan', 'merek', 'tipe', 'stok_minimum', 'kategori_id']));
 
-        return redirect()->route('barang.index', ['q' => $barang->kode, 'status' => 'semua'])->with('sukses', 'Data barang diperbarui.');
+        $respon = redirect()->route('barang.index', ['q' => $barang->kode, 'status' => 'semua'])->with('sukses', 'Data barang diperbarui.');
+        $mirip = $namaBerubah ? $this->peringatanMirip($barang) : null;
+        $varian = $namaBerubah ? $this->infoVarian($barang) : null;
+        if ($mirip !== null) {
+            $respon->with('peringatan', $mirip);
+        }
+        if ($varian !== null) {
+            $respon->with('info', $varian);
+        }
+
+        return $respon;
     }
 
     public function toggle(Barang $barang): RedirectResponse
     {
         if ($barang->aktif) {
             if ($barang->stok_saat_ini !== 0) {
-                return back()->with('galat', 'Barang hanya bisa dinonaktifkan bila stoknya 0 (sekarang ' . $barang->stok_saat_ini . ').');
+                return back()->with('galat', 'Barang hanya bisa dinonaktifkan bila stoknya 0 (sekarang '.$barang->stok_saat_ini.').');
             }
             $barang->aktif = false;
         } else {
             $bentrok = Barang::query()->where('nama_kunci', Teks::kunci($barang->nama_baku))->where('id', '!=', $barang->id)->first();
             if ($bentrok) {
-                return back()->with('galat', 'Tidak bisa diaktifkan: nama sama dengan barang aktif lain (kode ' . $bentrok->kode . ').');
+                return back()->with('galat', 'Tidak bisa diaktifkan: nama sama dengan barang aktif lain (kode '.$bentrok->kode.').');
             }
             $barang->aktif = true;
         }
@@ -163,10 +193,10 @@ class BarangController extends Controller
         return back()->with('sukses', $barang->aktif ? 'Barang diaktifkan.' : 'Barang dinonaktifkan.');
     }
 
-    /** Tambah satuan pembelian (mis. Lusin = 12 Buah). Maksimal sesuai config simba.maks_satuan_tambahan. */
+    /** Tambah satuan pembelian (mis. Lusin = 12 Buah). Maksimal sesuai Pengaturan (bawaan config simba.maks_satuan_tambahan). */
     public function tambahSatuan(Request $request, Barang $barang): RedirectResponse
     {
-        $maks = (int) config('simba.maks_satuan_tambahan', 2);
+        $maks = Pengaturan::maksSatuanTambahan();
         $data = $request->validate([
             'satuan_nama' => ['required', 'string', 'max:50'],
             'faktor' => ['required', 'integer', 'min:2', 'max:1000'],
@@ -253,19 +283,28 @@ class BarangController extends Controller
     private function kodeSementara(): string
     {
         do {
-            $kode = 'TMP-' . strtoupper(Str::random(8));
+            $kode = 'TMP-'.strtoupper(Str::random(8));
         } while (Barang::query()->where('kode', $kode)->exists());
 
         return $kode;
     }
 
-    /** @return string[] */
-    private function namaMirip(Barang $barang): array
+    /** Peringatan nama mirip (FR-12) terhadap semua barang lain, aktif maupun nonaktif; null bila tidak ada. */
+    private function peringatanMirip(Barang $barang): ?string
     {
-        $acuan = Teks::longgar($barang->nama_baku);
+        return NamaMirip::kalimat(NamaMirip::cari($barang->nama_baku, $this->kandidatLain($barang), $barang->id));
+    }
 
-        return Barang::query()->aktif()->where('id', '!=', $barang->id)->get(['nama_baku'])
-            ->filter(fn (Barang $b) => Teks::longgar($b->nama_baku) === $acuan)
-            ->pluck('nama_baku')->take(3)->all();
+    /** Info varian baru (FR-15): angka beda dari barang lain yang bagian hurufnya sama; null bila tidak ada. */
+    private function infoVarian(Barang $barang): ?string
+    {
+        return NamaMirip::kalimatVarian($barang->nama_baku, NamaMirip::varian($barang->nama_baku, $this->kandidatLain($barang), $barang->id));
+    }
+
+    /** @return Collection<int, array{id: int, nama: string, kode: string, aktif: bool}> */
+    private function kandidatLain(Barang $barang)
+    {
+        return Barang::query()->where('id', '!=', $barang->id)->get(['id', 'kode', 'nama_baku', 'aktif'])
+            ->map(static fn (Barang $b) => ['id' => $b->id, 'nama' => $b->nama_baku, 'kode' => $b->kode, 'aktif' => (bool) $b->aktif]);
     }
 }

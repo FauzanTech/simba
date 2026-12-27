@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Casts\TanggalSaja;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,7 +15,8 @@ class Rekonsiliasi extends Model
     protected $guarded = [];
 
     protected $casts = [
-        'tanggal_acuan' => 'date',
+        'lengkap' => 'boolean',
+        'tanggal_acuan' => TanggalSaja::class,
         'diselesaikan_pada' => 'datetime',
     ];
 
@@ -25,6 +28,19 @@ class Rekonsiliasi extends Model
     public function pembuat(): BelongsTo
     {
         return $this->belongsTo(User::class, 'dibuat_oleh');
+    }
+
+    /**
+     * Rekonsiliasi yang boleh mengunci periode: selesai, lengkap, dan bersih sama sekali.
+     *
+     * @param  Builder<Rekonsiliasi>  $q
+     * @return Builder<Rekonsiliasi>
+     */
+    public function scopePengunci(Builder $q): Builder
+    {
+        return $q->where('status', 'selesai')->where('lengkap', true)
+            ->where('jumlah_selisih', 0)->where('jumlah_satuan_beda', 0)
+            ->where('jumlah_hanya_sakti', 0)->where('jumlah_hanya_simba', 0)->where('jumlah_galat_uc', 0);
     }
 
     public function selesai(): bool

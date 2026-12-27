@@ -3,27 +3,27 @@
 @section('isi')
 <h1>Nota {{ $keluar->nomor }}
     @if ($keluar->dibatalkan())
-        <span class="badge badge-bad">DIBATALKAN</span>
+        <span class="badge badge-bad">Dibatalkan</span>
     @else
         <span class="badge badge-ok">Terbit</span>
     @endif
 </h1>
 @include('partials.galat')
 
-<div class="aksi" style="margin:0 0 14px">
-    <a href="{{ route('keluar.nota', $keluar) }}" target="_blank" class="btn btn-primary">Buka nota (cetak)</a>
-    <a href="{{ route('keluar.pdf', ['keluar' => $keluar, 'unduh' => 1]) }}" class="btn">Unduh PDF</a>
+<div class="aksi aksi-atas">
+    <a href="{{ route('keluar.nota', $keluar) }}" target="_blank" class="btn btn-primary"><x-ikon nama="cetak" /> Buka nota (cetak)</a>
+    <a href="{{ route('keluar.pdf', ['keluar' => $keluar, 'unduh' => 1]) }}" class="btn"><x-ikon nama="unduh" /> Unduh PDF</a>
     <a href="{{ route('keluar.index') }}" class="btn btn-ghost">Kembali</a>
 </div>
 
 <div class="dua">
     <div class="kartu">
-        <table class="kecil" style="border-collapse:collapse">
-            <tr><td class="muted" style="padding:2px 14px 2px 0">Tanggal</td><td>{{ $keluar->tanggal->format('d/m/Y') }}</td></tr>
-            <tr><td class="muted">Penerima</td><td>{{ $keluar->penerima_nama }}{{ $keluar->penerima_nip ? ' (NIP ' . $keluar->penerima_nip . ')' : '' }}</td></tr>
-            <tr><td class="muted">Unit kerja</td><td>{{ $keluar->unit_kerja }}</td></tr>
-            <tr><td class="muted">Permintaan</td><td>{{ $keluar->permintaan }}</td></tr>
-            <tr><td class="muted">Dibuat oleh</td><td>{{ $keluar->pembuat->name ?? '-' }} · {{ $keluar->created_at->format('d/m/Y H:i') }}</td></tr>
+        <table class="data">
+            <tr><td>Tanggal</td><td>{{ $keluar->tanggal->format('d/m/Y') }}</td></tr>
+            <tr><td>Penerima</td><td>{{ $keluar->penerima_nama }}{{ $keluar->penerima_nip ? ' (NIP ' . $keluar->penerima_nip . ')' : '' }}</td></tr>
+            <tr><td>Unit kerja</td><td>{{ $keluar->unit_kerja }}</td></tr>
+            <tr><td>Permintaan</td><td>{{ $keluar->permintaan }}</td></tr>
+            <tr><td>Dibuat oleh</td><td>{{ $keluar->pembuat->name ?? '-' }} · {{ $keluar->created_at->format('d/m/Y H:i') }}</td></tr>
         </table>
     </div>
     @if ($keluar->dibatalkan())
@@ -34,19 +34,19 @@
         </div>
     @elseif (auth()->user()->punyaPeran('admin', 'pengurus_barang'))
         <div class="kartu">
-            <strong>Batalkan nota</strong>
-            <p class="muted kecil" style="margin:4px 0 8px">Nota tidak dihapus. Stok dikembalikan dan nota ditandai DIBATALKAN.</p>
+            <h2 class="judul-kartu">Batalkan nota</h2>
+            <p class="muted kecil ket">Nota tidak dihapus. Stok dikembalikan dan nota ditandai DIBATALKAN.</p>
             <form method="post" action="{{ route('keluar.batal', $keluar) }}" onsubmit="return confirm('Batalkan nota ini dan kembalikan stoknya?')">
                 @csrf
                 <label>Alasan pembatalan <input type="text" name="alasan" maxlength="255" required placeholder="mis. salah input jumlah"></label>
-                <button type="submit" class="btn btn-danger" style="margin-top:8px">Batalkan nota</button>
+                <button type="submit" class="btn btn-danger jarak-atas">Batalkan nota</button>
             </form>
         </div>
     @endif
 </div>
 
 <h2>Barang</h2>
-<table class="tabel">
+<div class="tabel-wadah"><table class="tabel">
     <thead><tr><th>No</th><th>Uraian/Nama Barang</th><th class="r">Jumlah</th><th>Satuan</th><th>Keterangan</th></tr></thead>
     <tbody>
     @foreach ($keluar->rinci as $r)
@@ -59,5 +59,5 @@
         </tr>
     @endforeach
     </tbody>
-</table>
+</table></div>
 @endsection

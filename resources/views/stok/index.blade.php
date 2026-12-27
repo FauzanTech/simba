@@ -20,6 +20,15 @@
             <option value="menipis" {{ $stok === 'menipis' ? 'selected' : '' }}>Di bawah minimum</option>
         </select>
     </label>
+    <label>Kategori
+        <select name="kategori">
+            <option value="">Semua</option>
+            <option value="tanpa" {{ request('kategori') === 'tanpa' ? 'selected' : '' }}>(tanpa kategori)</option>
+            @foreach ($kategori as $kt)
+                <option value="{{ $kt->id }}" {{ (string) request('kategori') === (string) $kt->id ? 'selected' : '' }}>{{ $kt->nama }}</option>
+            @endforeach
+        </select>
+    </label>
     <label>Kelompok
         <select name="kelompok">
             <option value="">Semua</option>
@@ -31,7 +40,7 @@
     <button type="submit" class="btn">Terapkan</button>
 </form>
 
-<table class="tabel">
+<div class="tabel-wadah"><table class="tabel">
     <thead><tr><th>Nama barang</th><th>Satuan</th><th class="r">Stok</th><th class="r">Min</th><th>Status</th><th></th></tr></thead>
     <tbody>
     @forelse ($barang as $b)
@@ -57,6 +66,6 @@
         <tr><td colspan="6" class="muted">Tidak ada barang yang cocok.</td></tr>
     @endforelse
     </tbody>
-</table>
+</table></div>
 @include('partials.pager', ['p' => $barang])
 @endsection

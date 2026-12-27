@@ -4,13 +4,13 @@
 <h1>Penyesuaian Stok <small>koreksi selalu beralasan dan tercatat sebagai mutasi (riwayat tidak dihapus)</small></h1>
 @include('partials.galat')
 
-<div class="kartu" style="margin-bottom:14px">
-    <form method="get" class="saring" style="margin:0">
-        <label>Cari barang <input type="search" name="q" value="{{ $kata }}" placeholder="nama, kode, merek" style="min-width:260px"></label>
+<div class="kartu jarak">
+    <form method="get" class="saring">
+        <label>Cari barang <input type="search" name="q" value="{{ $kata }}" placeholder="nama, kode, merek"></label>
         <button type="submit" class="btn">Cari</button>
     </form>
     @if ($kata !== '')
-        <table class="tabel" style="margin-top:10px">
+        <div class="tabel-wadah"><table class="tabel">
             <thead><tr><th>Kode</th><th>Nama barang</th><th>Satuan</th><th class="r">Stok</th><th></th></tr></thead>
             <tbody>
             @forelse ($hasil as $h)
@@ -25,14 +25,14 @@
                 <tr><td colspan="5" class="muted">Tidak ada barang yang cocok.</td></tr>
             @endforelse
             </tbody>
-        </table>
+        </table></div>
     @endif
 </div>
 
 @if ($barang)
-<div class="kartu form-kotak" style="margin-bottom:18px">
-    <h2 style="margin-top:0">{{ $barang->nama_baku }}</h2>
-    <p class="muted kecil" style="margin-top:-6px">Kode {{ $barang->kode }} · stok sekarang <strong>{{ number_format($barang->stok_saat_ini, 0, ',', '.') }} {{ $barang->satuan }}</strong>
+<div class="kartu form-kotak jarak">
+    <h2>{{ $barang->nama_baku }}</h2>
+    <p class="muted kecil ket">Kode {{ $barang->kode }} · stok sekarang <strong>{{ number_format($barang->stok_saat_ini, 0, ',', '.') }} {{ $barang->satuan }}</strong>
         · <a href="{{ route('stok.kartu', $barang) }}">kartu persediaan</a></p>
     <form method="post" action="{{ route('penyesuaian.store') }}">
         @csrf
@@ -46,12 +46,15 @@
             </select>
         </label>
         <label>Jumlah ({{ $barang->satuan }})
-            <input type="number" name="jumlah" min="0" step="1" value="{{ old('jumlah', $target) }}" required style="max-width:200px">
+            <input type="number" name="jumlah" min="0" step="1" value="{{ old('jumlah', $target) }}" required class="pendek">
             @if ($target !== null)
                 <small class="catatan">Terisi dari saldo SAKTI pada rekonsiliasi. Pastikan dulu mana yang benar sebelum menyesuaikan.</small>
             @endif
         </label>
-        <label>Tanggal <input type="date" name="tanggal" value="{{ old('tanggal', $hariIni) }}" max="{{ $hariIni }}" required style="max-width:200px"></label>
+        <label>Tanggal <input type="date" name="tanggal" value="{{ old('tanggal', $hariIni) }}" max="{{ $hariIni }}" @if ($kunciPeriode) min="{{ \Illuminate\Support\Carbon::parse($kunciPeriode)->addDay()->toDateString() }}" @endif data-hari-ini="{{ $hariIni }}" required class="pendek">
+            @if ($kunciPeriode)
+                <small class="catatan">Periode sampai {{ \App\Support\Tanggal::pendek($kunciPeriode) }} dikunci (sudah direkonsiliasi tanpa selisih). Pilih tanggal setelahnya.</small>
+            @endif</label>
         <label>Alasan (wajib)
             <input type="text" name="alasan" value="{{ old('alasan') }}" maxlength="200" required placeholder="mis. selisih hitung fisik, barang rusak, salah catat">
         </label>
@@ -64,7 +67,7 @@
 @endif
 
 <h2>Penyesuaian terbaru</h2>
-<table class="tabel">
+<div class="tabel-wadah"><table class="tabel">
     <thead><tr><th>Tanggal</th><th>Barang</th><th class="r">Perubahan</th><th>Alasan</th><th>Oleh</th></tr></thead>
     <tbody>
     @forelse ($riwayat as $m)
@@ -79,5 +82,6 @@
         <tr><td colspan="5" class="muted">Belum ada penyesuaian.</td></tr>
     @endforelse
     </tbody>
-</table>
+</table></div>
+<script src="{{ asset('js/tanggal-mundur.js') }}"></script>
 @endsection

@@ -29,6 +29,14 @@ class Pengaturan extends Model
         'permintaan_bawaan' => 'ATK',
         'pola_nomor_keluar' => '{no}/NPB/{tahun}',
         'tampilkan_nomor_nota' => '1',
+        // Penguncian periode setelah rekonsiliasi lengkap tanpa selisih (opsional, mati secara bawaan)
+        'kunci_periode' => '0',
+        // Waktu habis sesi (menit tidak aktif); kosong = ikut SESSION_LIFETIME di .env
+        'sesi_menit' => '',
+        // Stok minimum untuk barang baru dari formulir bila dikosongkan, dan batas satuan pembelian tambahan per barang
+        // (kosong = ikut config simba.maks_satuan_tambahan)
+        'stok_minimum_bawaan' => '0',
+        'maks_satuan_tambahan' => '',
         // Berita Acara Serah Terima (BST) barang masuk
         'pola_nomor_bst' => 'BAST/B-{n}/7309/KA.040/{tahun}',
         'bst_pihak1_jabatan' => 'Pemberi Barang',
@@ -69,5 +77,19 @@ class Pengaturan extends Model
             DB::table('pengaturan')->updateOrInsert(['kunci' => $kunci], ['nilai' => (string) ($isi ?? '')]);
         }
         self::$cache = null;
+    }
+
+    /** Stok minimum untuk barang baru yang dibuat lewat formulir bila kolomnya dikosongkan. */
+    public static function stokMinimumBawaan(): int
+    {
+        return max(0, (int) self::ambil('stok_minimum_bawaan', '0'));
+    }
+
+    /** Batas satuan pembelian tambahan per barang: pengaturan Admin, atau config bila kosong. */
+    public static function maksSatuanTambahan(): int
+    {
+        $nilai = (int) self::ambil('maks_satuan_tambahan', '');
+
+        return $nilai >= 1 ? $nilai : (int) config('simba.maks_satuan_tambahan', 2);
     }
 }

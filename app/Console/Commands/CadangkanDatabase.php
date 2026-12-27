@@ -27,8 +27,11 @@ class CadangkanDatabase extends Command
         $this->info('Cadangan dibuat: ' . $r['berkas'] . ' (' . number_format($r['ukuran'] / 1024, 1) . ' KB)');
         if ($r['salinan'] !== null) {
             $this->info('Salinan di perangkat kedua: ' . $r['salinan']);
+            if ($r['lampiran_disalin'] !== null) {
+                $this->info('Lampiran nota yang baru disalin: ' . $r['lampiran_disalin'] . ' berkas.');
+            }
         } else {
-            $this->warn('Folder salinan (SIMBA_CADANGAN_SALINAN) belum diatur: cadangan hanya ada di satu perangkat.');
+            $this->warn('Folder salinan (SIMBA_CADANGAN_SALINAN) belum diatur: cadangan database dan lampiran nota hanya ada di satu perangkat.');
         }
         if ($r['dihapus'] !== []) {
             $this->line('Cadangan lama dihapus: ' . implode(', ', $r['dihapus']));

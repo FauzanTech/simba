@@ -50,14 +50,27 @@
   }
 
   // Hitung ulang satu baris: nilai (jumlah x harga) dan pratinjau konversi ke satuan terkecil.
-  function hitungBaris(tr, item, inpJml, sel, inpHarga, selNilai, konv) {
+  function hitungBaris(tr, item, inpNota, inpJml, sel, inpHarga, selNilai, konv, ket, notif) {
     var jml = parseInt(inpJml.value, 10);
+    var nota = parseInt(inpNota.value, 10);
     var faktor = faktorDipilih(sel);
     var harga = parseFloat(inpHarga.value);
     var pesan = '';
     if (isNaN(jml) || jml < 1) { pesan = 'Jumlah minimal 1.'; }
     inpJml.setCustomValidity(pesan);
     inpJml.classList.toggle('salah', pesan !== '');
+
+    var pesanNota = (inpNota.value !== '' && (isNaN(nota) || nota < 1)) ? 'Jumlah nota minimal 1.' : '';
+    inpNota.setCustomValidity(pesanNota);
+    inpNota.classList.toggle('salah', pesanNota !== '');
+
+    // FR-32: jumlah terima beda dari nota -> selisih ditampilkan dan Keterangan wajib diisi.
+    var beda = !isNaN(nota) && nota >= 1 && !isNaN(jml) && jml >= 1 && nota !== jml;
+    notif.textContent = beda
+      ? 'Selisih ' + (jml > nota ? '+' : '\u2212') + angka(Math.abs(jml - nota)) + ' ' + sel.value + ' dari nota. Tulis penyebabnya di Keterangan.'
+      : '';
+    ket.required = beda;
+    ket.classList.toggle('salah', beda && ket.value.trim() === '');
 
     if (!isNaN(jml) && jml >= 1) {
       var terkecil = jml * faktor;
@@ -76,7 +89,7 @@
   function tambah(item, awal) {
     awal = awal || {};
     if (dipilih[item.id]) {
-      var lama = dipilih[item.id].querySelector('input.jml');
+      var lama = dipilih[item.id].querySelector('input.nota');
       lama.focus(); lama.select();
       return;
     }
@@ -99,9 +112,21 @@
     tdNama.appendChild(el('div', 'muted kecil', item.kode));
     var konv = el('div', 'muted kecil', '');
     tdNama.appendChild(konv);
+    var notif = el('div', 'kecil', '');
+    notif.style.color = 'var(--merah)';
+    tdNama.appendChild(notif);
     var hid = el('input'); hid.type = 'hidden'; hid.name = 'baris[' + i + '][barang_id]'; hid.value = String(item.id);
     tdNama.appendChild(hid);
     tr.appendChild(tdNama);
+
+    var tdNota = el('td', 'c');
+    var inpNota = el('input', 'nota');
+    inpNota.type = 'number'; inpNota.name = 'baris[' + i + '][jumlah_nota]'; inpNota.min = '1'; inpNota.step = '1';
+    inpNota.value = awal.jumlah_nota ? String(awal.jumlah_nota) : ''; inpNota.style.width = '90px';
+    inpNota.placeholder = 'sesuai nota';
+    inpNota.setAttribute('inputmode', 'numeric');
+    tdNota.appendChild(inpNota);
+    tr.appendChild(tdNota);
 
     var tdJml = el('td', 'c');
     var inpJml = el('input', 'jml');
@@ -147,19 +172,27 @@
     tdHapus.appendChild(hapus);
     tr.appendChild(tdHapus);
 
-    var hit = function () { hitungBaris(tr, item, inpJml, sel, inpHarga, tdNilai, konv); };
-    [inpJml, inpHarga].forEach(function (x) {
-      x.addEventListener('input', hit);
+    var terimaSentuh = !!awal.jumlah; // baris pulihan/salinan: jangan timpa jumlah terima yang sudah ada
+    var hit = function () { hitungBaris(tr, item, inpNota, inpJml, sel, inpHarga, tdNilai, konv, ket, notif); };
+    inpNota.addEventListener('input', function () {
+      var n = parseInt(inpNota.value, 10);
+      if (!terimaSentuh && !isNaN(n) && n >= 1) { inpJml.value = String(n); }
+      hit();
+    });
+    inpJml.addEventListener('input', function () { terimaSentuh = true; hit(); });
+    inpHarga.addEventListener('input', hit);
+    [inpNota, inpJml, inpHarga].forEach(function (x) {
       x.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); cari.focus(); } });
     });
     sel.addEventListener('change', hit);
+    ket.addEventListener('input', hit);
     ket.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); cari.focus(); } });
 
     tbody.appendChild(tr);
     dipilih[item.id] = tr;
     hit();
     perbarui();
-    inpJml.focus(); inpJml.select();
+    inpNota.focus(); inpNota.select();
   }
 
   function pertama() { return daftar.length ? 0 : -1; }

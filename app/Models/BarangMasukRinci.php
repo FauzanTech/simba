@@ -13,6 +13,11 @@ class BarangMasukRinci extends Model
 
     protected $guarded = [];
 
+    protected $casts = [
+        'jumlah_nota' => 'integer',
+        'selisih' => 'integer',
+    ];
+
     public function barang(): BelongsTo
     {
         return $this->belongsTo(Barang::class, 'barang_id');

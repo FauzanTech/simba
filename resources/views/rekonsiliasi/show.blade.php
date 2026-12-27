@@ -6,7 +6,7 @@
     $bolehSesuaikan = auth()->user()->punyaPeran('admin', 'pengurus_barang');
     $label = \App\Models\RekonsiliasiBaris::LABEL;
 @endphp
-<h1>Rekonsiliasi {{ $rekon->tanggal_acuan->format('d/m/Y') }} <small>#{{ $rekon->id }}</small>
+<h1>Rekonsiliasi {{ $rekon->tanggal_acuan->format('d/m/Y') }} <span class="muted">#{{ $rekon->id }}</span>
     @if ($rekon->selesai())
         <span class="badge badge-ok">Selesai</span>
     @else
@@ -15,7 +15,7 @@
 </h1>
 @include('partials.galat')
 
-<div class="kartu" style="margin-bottom:12px">
+<div class="kartu jarak">
     <div><strong>{{ $rekon->uakpb ?: 'UAKPB tidak terbaca' }}</strong> <span class="muted">{{ $rekon->kode_uakpb }}</span></div>
     <div class="muted kecil">Berkas: {{ $rekon->nama_file }} · dibuat {{ $rekon->pembuat->name ?? '-' }} {{ $rekon->created_at->format('d/m/Y H:i') }}
         @if ($rekon->selesai()) · diselesaikan {{ $rekon->diselesaikan_pada ? $rekon->diselesaikan_pada->format('d/m/Y H:i') : '' }} @endif
@@ -27,13 +27,13 @@
 
 <div class="kartu-ringkas">
     @foreach ($hitung as $kunci => $n)
-        <div class="kartu"><div class="angka" style="color:{{ ($n > 0 && $kunci !== 'cocok') ? '#b91c1c' : 'inherit' }}">{{ $n }}</div><div class="label">{{ $label[$kunci] }}</div></div>
+        <div class="kartu"><div class="angka {{ ($n > 0 && $kunci !== 'cocok') ? 'angka-galat' : '' }}">{{ $n }}</div><div class="label">{{ $label[$kunci] }}</div></div>
     @endforeach
 </div>
 
-<div class="aksi" style="margin:0 0 10px">
-    <a href="{{ route('rekon.excel', $rekon) }}" class="btn">Excel</a>
-    <a href="{{ route('rekon.pdf', ['rekon' => $rekon, 'unduh' => 1]) }}" class="btn">PDF</a>
+<div class="aksi aksi-atas">
+    <a href="{{ route('rekon.excel', $rekon) }}" class="btn"><x-ikon nama="unduh" /> Excel</a>
+    <a href="{{ route('rekon.pdf', ['rekon' => $rekon, 'unduh' => 1]) }}" class="btn"><x-ikon nama="unduh" /> PDF</a>
     @if ($bolehUbah)
         <form method="post" action="{{ route('rekon.selesai', $rekon) }}" class="inline" onsubmit="return confirm('Selesaikan rekonsiliasi? Catatan akan terkunci.')">
             @csrf
@@ -59,7 +59,7 @@
 <form method="post" action="{{ route('rekon.catatan', $rekon) }}">
     @csrf
 @endif
-<table class="tabel">
+<div class="tabel-wadah"><table class="tabel">
     <thead><tr><th>Status</th><th>Kode</th><th>Nama barang</th><th>Satuan SAKTI</th><th class="r">SAKTI</th><th>Satuan SIMBA</th><th class="r">SIMBA</th><th class="r">Selisih</th><th>Catatan</th><th></th></tr></thead>
     <tbody>
     @forelse ($baris as $r)
@@ -82,7 +82,7 @@
             <td class="r"><strong>{{ $r->selisih !== null ? (($r->selisih > 0 ? '+' : '') . number_format($r->selisih, 0, ',', '.')) : '' }}</strong></td>
             <td>
                 @if ($bolehUbah)
-                    <input type="text" name="catatan[{{ $r->id }}]" value="{{ $r->catatan }}" maxlength="255" style="min-width:220px">
+                    <input type="text" name="catatan[{{ $r->id }}]" value="{{ $r->catatan }}" maxlength="255">
                 @else
                     <span class="kecil">{{ $r->catatan }}</span>
                 @endif
@@ -100,7 +100,7 @@
         <tr><td colspan="10" class="muted">Tidak ada baris pada kategori ini.</td></tr>
     @endforelse
     </tbody>
-</table>
+</table></div>
 @if ($bolehUbah)
     <div class="aksi"><button type="submit" class="btn btn-primary">Simpan catatan halaman ini</button></div>
 </form>

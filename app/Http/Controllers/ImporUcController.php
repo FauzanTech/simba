@@ -25,8 +25,8 @@ class ImporUcController extends Controller
     {
         $request->validate([
             'berkas' => ['required', 'file', 'max:20480', function ($atribut, $nilai, $gagal) {
-                if (strtolower((string) $nilai->getClientOriginalExtension()) !== 'xlsx') {
-                    $gagal('Berkas harus berformat .xlsx (hasil ekspor UC dari SAKTI).');
+                if (! in_array(strtolower((string) $nilai->getClientOriginalExtension()), ['xlsx', 'csv'], true)) {
+                    $gagal('Berkas harus berformat .xlsx (hasil ekspor UC dari SAKTI) atau .csv.');
                 }
             }],
             'tanggal_cutoff' => ['nullable', 'date', 'before_or_equal:today'],

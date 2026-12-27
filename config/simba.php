@@ -15,6 +15,21 @@ return [
     'maks_baris_bst' => 30,
     'maks_satuan_tambahan' => 2,
 
+    // Target metrik PRD: persentase dokumen yang dicatat pada hari kejadian.
+    'target_tepat_persen' => 95,
+
+    // Lampiran nota pada BST (FR-37). Berkas disimpan di storage/app/private (di luar folder web) dan hanya bisa
+    // dibuka lewat aplikasi oleh pengguna yang sudah masuk. php.ini perlu upload_max_filesize >= maks_kb
+    // dan post_max_size >= maks_berkas x maks_kb.
+    'lampiran' => [
+        'disk' => 'local',
+        'folder' => 'lampiran-nota',
+        'maks_kb' => 8192,
+        'maks_berkas' => 5,           // per sekali unggah
+        'maks_total' => 10,           // per BST
+        'mime' => ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png'],
+    ],
+
     // Teks baku Berita Acara Serah Terima, disalin dari contoh BST kantor. Ubah di sini bila kalimatnya direvisi.
     // **teks** dicetak tebal. Penanda {hari} {tanggal_kata} {bulan} {tahun_kata} diisi otomatis dari tanggal BST.
     'bst_teks' => [

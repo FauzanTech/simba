@@ -36,13 +36,20 @@ class BstBuilder
                 // Operator SAKTI menginput dalam satuan terkecil, jadi hasil konversinya ikut tercetak.
                 $ket[] = '= ' . Angka::ribuan($r->jumlah_terkecil) . ' ' . $r->satuan_terkecil;
             }
+            // FR-32: selisih nota vs fisik ikut tercetak di kolom Keterangan, tanpa menambah kolom pada BST resmi.
+            $nota = $r->jumlah_nota ?? null;
+            $selisih = (int) ($r->selisih ?? 0);
+            if ($nota !== null && $selisih !== 0) {
+                $ket[] = 'Nota ' . Angka::ribuan($nota) . ' ' . $r->satuan . ', diterima ' . Angka::ribuan($r->jumlah) . ' ' . $r->satuan
+                    . ' (' . ($selisih < 0 ? 'kurang ' : 'lebih ') . Angka::ribuan(abs($selisih)) . ' ' . $r->satuan . ')';
+            }
             if (($r->keterangan ?? '') !== '') {
                 $ket[] = (string) $r->keterangan;
             }
             $baris[] = [
                 'no' => $i,
                 'deskripsi' => (string) $r->nama_barang,
-                'qty' => Angka::ribuan($r->jumlah),
+                'qty' => (string) $r->jumlah, // BST kantor menulis Qty polos (1050), tanpa pemisah ribuan
                 'satuan' => (string) $r->satuan,
                 'jumlah' => Angka::rupiah($r->nilai),
                 'keterangan' => implode('; ', $ket),

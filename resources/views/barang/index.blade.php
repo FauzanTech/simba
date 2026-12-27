@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('judul', 'Master Barang')
 @section('isi')
-<h1>Master Barang <small>nama identik dengan SAKTI (BR-02)</small></h1>
+<h1>Master Barang <small>nama identik dengan SAKTI</small></h1>
 
 <form method="get" class="saring">
     <label>Cari <input type="search" name="q" value="{{ request('q') }}" placeholder="nama, kode, merek"></label>
@@ -20,6 +20,15 @@
             <option value="menipis" {{ $stok === 'menipis' ? 'selected' : '' }}>Di bawah minimum</option>
         </select>
     </label>
+    <label>Kategori
+        <select name="kategori">
+            <option value="">Semua</option>
+            <option value="tanpa" {{ request('kategori') === 'tanpa' ? 'selected' : '' }}>(tanpa kategori)</option>
+            @foreach ($kategori as $kt)
+                <option value="{{ $kt->id }}" {{ (string) request('kategori') === (string) $kt->id ? 'selected' : '' }}>{{ $kt->nama }}</option>
+            @endforeach
+        </select>
+    </label>
     <label>Kelompok (7 digit kode)
         <select name="kelompok">
             <option value="">Semua</option>
@@ -30,17 +39,17 @@
     </label>
     <button type="submit" class="btn">Terapkan</button>
     @if (auth()->user()->punyaPeran('admin', 'pengurus_barang'))
-        <a href="{{ route('barang.baru') }}" class="btn btn-primary">+ Barang</a>
+        <a href="{{ route('barang.baru') }}" class="btn btn-primary"><x-ikon nama="tambah" /> Tambah barang</a>
     @endif
 </form>
 
-<table class="tabel">
+<div class="tabel-wadah"><table class="tabel">
     <thead><tr><th>Kode</th><th>Nama barang</th><th>Satuan</th><th class="r">Stok</th><th class="r">Min</th><th>Status</th><th></th></tr></thead>
     <tbody>
     @forelse ($barang as $b)
         <tr class="{{ $b->aktif ? '' : 'redup' }}">
             <td class="kecil">{{ $b->kode }}@if ($b->kodeSementara()) <span class="badge badge-warn">sementara</span>@endif</td>
-            <td>{{ $b->nama_baku }}@if ($b->merek || $b->tipe) <span class="muted kecil">· {{ $b->merek }} {{ $b->tipe }}</span>@endif</td>
+            <td>{{ $b->nama_baku }}@if ($b->merek || $b->tipe) <span class="muted kecil">· {{ $b->merek }} {{ $b->tipe }}</span>@endif @if ($b->kategori) <span class="badge badge-off">{{ $b->kategori->nama }}</span>@endif</td>
             <td>{{ $b->satuan }}</td>
             <td class="r">{{ number_format($b->stok_saat_ini, 0, ',', '.') }}</td>
             <td class="r">{{ $b->stok_minimum }}</td>
@@ -71,6 +80,6 @@
         <tr><td colspan="7" class="muted">Tidak ada barang yang cocok. Untuk mengisi dari SAKTI, pakai menu Impor UC (Saldo Awal).</td></tr>
     @endforelse
     </tbody>
-</table>
+</table></div>
 @include('partials.pager', ['p' => $barang])
 @endsection

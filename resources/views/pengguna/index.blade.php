@@ -1,9 +1,9 @@
 @extends('layouts.app')
 @section('judul', 'Pengguna')
 @section('isi')
-<h1>Pengguna <small>akun pribadi untuk setiap petugas (FR-01)</small></h1>
-<div class="aksi" style="margin:0 0 12px"><a href="{{ route('pengguna.baru') }}" class="btn btn-primary">+ Pengguna</a></div>
-<table class="tabel">
+<h1>Pengguna <small>akun pribadi untuk setiap petugas</small></h1>
+<div class="aksi aksi-atas"><a href="{{ route('pengguna.baru') }}" class="btn btn-primary"><x-ikon nama="tambah" /> Tambah pengguna</a></div>
+<div class="tabel-wadah"><table class="tabel">
     <thead><tr><th>Nama</th><th>Username</th><th>Peran</th><th>Status</th><th></th></tr></thead>
     <tbody>
     @foreach ($pengguna as $p)
@@ -16,5 +16,5 @@
         </tr>
     @endforeach
     </tbody>
-</table>
+</table></div>
 @endsection

@@ -10,23 +10,23 @@
     <div class="alert alert-peringatan"><strong>Belum ada cadangan dalam 36 jam terakhir.</strong> Buat sekarang, lalu jadwalkan harian (petunjuk di bawah).</div>
 @endif
 
-<div class="dua" style="margin-bottom:16px">
+<div class="dua jarak">
     <div class="kartu">
-        <strong>Lokasi</strong>
-        <p class="kecil" style="margin:6px 0 0">Folder utama: <code>{{ $folder }}</code></p>
-        <p class="kecil" style="margin:4px 0 0">
+        <h2 class="judul-kartu">Lokasi</h2>
+        <p class="kecil ket">Folder utama: <code>{{ $folder }}</code></p>
+        <p class="kecil ket">
             Folder salinan:
             @if ($salinan !== '')
                 <code>{{ $salinan }}</code>
             @else
-                <span style="color:#b45309"><strong>belum diatur</strong>: cadangan hanya ada di komputer ini. Isi <code>SIMBA_CADANGAN_SALINAN</code> di .env (flashdisk atau folder jaringan).</span>
+                <span class="teks-peringatan"><strong>belum diatur</strong>: cadangan hanya ada di komputer ini. Isi <code>SIMBA_CADANGAN_SALINAN</code> di .env (flashdisk atau folder jaringan).</span>
             @endif
         </p>
-        <p class="muted kecil" style="margin:8px 0 0">Cadangan memuat seluruh data, termasuk akun pengguna. Simpan di tempat yang aman.</p>
+        <p class="muted kecil ket">Cadangan memuat seluruh data, termasuk akun pengguna. Simpan di tempat yang aman.</p>
     </div>
     <div class="kartu">
-        <strong>Tindakan</strong>
-        <div class="aksi" style="margin-top:8px">
+        <h2 class="judul-kartu">Tindakan</h2>
+        <div class="aksi aksi-atas">
             <form method="post" action="{{ route('cadangan.buat') }}" class="inline">
                 @csrf
                 <button type="submit" class="btn btn-primary">Buat cadangan sekarang</button>
@@ -36,12 +36,12 @@
                 <button type="submit" class="btn">Uji pemulihan cadangan terbaru</button>
             </form>
         </div>
-        <p class="muted kecil" style="margin:8px 0 0">Uji pemulihan membuat database sementara, memeriksa jumlah data dan kecocokan stok dengan buku mutasi, lalu menghapusnya. Lakukan minimal sebulan sekali.</p>
+        <p class="muted kecil ket">Uji pemulihan membuat database sementara, memeriksa jumlah data dan kecocokan stok dengan buku mutasi, lalu menghapusnya. Lakukan minimal sebulan sekali.</p>
     </div>
 </div>
 
 <h2>Berkas cadangan</h2>
-<table class="tabel">
+<div class="tabel-wadah"><table class="tabel">
     <thead><tr><th>Berkas</th><th>Waktu</th><th class="r">Ukuran</th><th></th></tr></thead>
     <tbody>
     @forelse ($daftar as $b)
@@ -55,10 +55,10 @@
         <tr><td colspan="4" class="muted">Belum ada cadangan.</td></tr>
     @endforelse
     </tbody>
-</table>
+</table></div>
 
 <h2>Riwayat</h2>
-<table class="tabel">
+<div class="tabel-wadah"><table class="tabel">
     <thead><tr><th>Waktu</th><th>Aksi</th><th>Rincian</th></tr></thead>
     <tbody>
     @forelse ($riwayat as $l)
@@ -71,11 +71,11 @@
         <tr><td colspan="3" class="muted">Belum ada catatan.</td></tr>
     @endforelse
     </tbody>
-</table>
+</table></div>
 
 <h2>Menjadwalkan cadangan harian (Windows)</h2>
 <div class="kartu kecil">
-    <ol style="margin:0; padding-left:18px">
+    <ol class="langkah">
         <li>Buka <strong>Task Scheduler</strong> → <strong>Create Basic Task</strong> → nama “Cadangan SIMBA”, jadwal <strong>Daily</strong> (misalnya 17.30, sesudah jam kerja).</li>
         <li>Action <strong>Start a program</strong>. Program: jalur <code>php.exe</code> (Laragon: <code>C:\laragon\bin\php\php-8.x\php.exe</code>). Arguments: <code>artisan simba:cadangkan</code>. Start in: folder proyek SIMBA.</li>
         <li>Bila muncul galat “program tidak ditemukan”, isi <code>SIMBA_MYSQLDUMP</code> dan <code>SIMBA_MYSQL</code> di .env dengan jalur lengkap <code>mysqldump.exe</code> dan <code>mysql.exe</code>.</li>

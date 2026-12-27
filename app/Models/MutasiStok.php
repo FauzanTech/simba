@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\TanggalSaja;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -14,7 +15,7 @@ class MutasiStok extends Model
     protected $guarded = [];
 
     protected $casts = [
-        'tanggal' => 'date',
+        'tanggal' => TanggalSaja::class,
         'jumlah' => 'integer',
         'created_at' => 'datetime',
     ];

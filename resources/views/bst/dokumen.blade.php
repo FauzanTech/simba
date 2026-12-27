@@ -22,18 +22,18 @@ body { font-family: Helvetica, Arial, sans-serif; font-size: 10.5pt; line-height
 .nomor { text-align: center; margin-bottom: 0.75cm; }
 p { margin: 0; }
 .pembuka { margin-bottom: 0.35cm; }
-table.blok { border-collapse: collapse; margin-left: 1.55cm; }
+table.blok { border-collapse: collapse; margin-left: 1.9cm; }
 table.blok td { padding: 0; vertical-align: top; }
 table.blok td.lbl { width: 2.3cm; }
 table.blok td.sep { width: 0.65cm; }
 table.blok td.val { font-weight: bold; }
-.sebutan { margin-left: 1.55cm; margin-bottom: 0.45cm; }
-.penyerahan { text-indent: 1.55cm; margin-bottom: 0.1cm; }
-table.barang { border-collapse: collapse; width: 100%; font-size: 9pt; line-height: 1.25; }
-table.barang th { background: #d9d9d9; border: 0.7pt solid #000; font-weight: bold; text-align: center; padding: 0.19cm 0.1cm; }
+.sebutan { margin-left: 1.9cm; margin-bottom: 0.45cm; }
+.penyerahan { text-indent: 1.9cm; margin-bottom: 0.1cm; }
+table.barang { border-collapse: collapse; width: 105%; margin-left: -0.2cm; font-size: 9pt; line-height: 1.25; }
+table.barang th { background: #d9d9d9; border: 0.7pt solid #000; font-weight: bold; text-align: center; padding: 0.23cm 0.1cm; }
 table.barang td { border: 0.7pt solid #000; padding: 0.17cm 0.14cm; vertical-align: middle; }
-table.barang td.c { text-align: center; }
-.penutup { margin: 0.7cm 0 0 0.55cm; text-indent: 1.1cm; }
+table.barang td.c { text-align: center; white-space: nowrap; }
+.penutup { margin: 0.7cm 0 0 0.55cm; text-indent: 1.25cm; }
 table.ttd { border-collapse: collapse; width: 100%; margin-top: 0.8cm; page-break-inside: avoid; }
 table.ttd td { padding: 0; vertical-align: top; text-align: center; }
 table.ttd td.kiri { width: 8.4cm; }
@@ -82,8 +82,8 @@ html, body { margin: 0; padding: 0; }
     <table class="barang">
         <thead>
             <tr>
-                <th style="width: 5%">NO</th><th style="width: 39%">Description</th><th style="width: 9%">Qty</th>
-                <th style="width: 11%">Satuan</th><th style="width: 15%">Jumlah</th><th style="width: 21%">Keterangan</th>
+                <th style="width: 9%">NO</th><th style="width: 42%">Description</th><th style="width: 7%">Qty</th>
+                <th style="width: 13%">Satuan</th><th style="width: 13%">Jumlah</th><th style="width: 16%">Keterangan</th>
             </tr>
         </thead>
         <tbody>

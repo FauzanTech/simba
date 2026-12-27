@@ -25,7 +25,7 @@ class ImporUcService
 
     public function buatBatch(string $path, string $namaFile, ?string $tanggalCutoff, int $userId): ImporBatch
     {
-        $hasil = UcParser::baca($path);
+        $hasil = UcParser::baca($path, $namaFile);
         $baris = $hasil['baris'];
         $meta = $hasil['meta'];
         if ($baris === []) {

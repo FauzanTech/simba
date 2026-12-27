@@ -16,11 +16,11 @@
     </label>
     <button type="submit" class="btn">Terapkan</button>
     @if (auth()->user()->punyaPeran('admin', 'pengurus_barang'))
-        <a href="{{ route('keluar.create') }}" class="btn btn-primary">+ Barang Keluar</a>
+        <a href="{{ route('keluar.create') }}" class="btn btn-keluar"><x-ikon nama="keluar" /> Catat barang keluar</a>
     @endif
 </form>
 
-<table class="tabel">
+<div class="tabel-wadah"><table class="tabel">
     <thead><tr><th>Nomor</th><th>Tanggal</th><th>Penerima</th><th>Unit kerja</th><th>Permintaan</th><th class="r">Baris</th><th>Status</th><th></th></tr></thead>
     <tbody>
     @forelse ($daftar as $n)
@@ -44,6 +44,6 @@
         <tr><td colspan="8" class="muted">Belum ada nota.</td></tr>
     @endforelse
     </tbody>
-</table>
+</table></div>
 @include('partials.pager', ['p' => $daftar])
 @endsection

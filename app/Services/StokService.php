@@ -65,6 +65,10 @@ class StokService
         if ($jenis === 'keluar' && $jumlah > 0) {
             throw new InvalidArgumentException('Mutasi keluar harus bernilai negatif.');
         }
+        // Penguncian periode (opsional): berlaku untuk semua mutasi kecuali saldo awal barang baru.
+        if ($jenis !== 'saldo_awal') {
+            PeriodeKunci::periksa($tanggal);
+        }
 
         // Ambil ulang dengan kunci baris: stok yang dipakai selalu nilai terbaru, bukan salinan lama di memori.
         $terkunci = Barang::query()->whereKey($barang->getKey())->lockForUpdate()->firstOrFail();

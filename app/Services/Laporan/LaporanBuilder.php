@@ -3,6 +3,10 @@
 namespace App\Services\Laporan;
 
 use App\Models\Barang;
+use App\Models\BarangKeluar;
+use App\Models\BarangMasuk;
+use App\Models\BarangMasukRinci;
+use App\Models\MutasiStok;
 use App\Models\Rekonsiliasi;
 use App\Models\RekonsiliasiBaris;
 use App\Support\Tanggal;
@@ -123,6 +127,352 @@ class LaporanBuilder
             'baris' => $baris,
             'total' => null,
             'catatan' => count($baris) . ' barang bergerak. Masuk mencakup saldo awal yang dicatat dalam periode; Penyesuaian mencakup pembatalan. Satuan terkecil per barang, jadi kolom tidak dijumlahkan antarbarang.',
+        ];
+    }
+
+    /**
+     * Kartu persediaan satu barang (FR-51, FR-70): riwayat mutasi dengan saldo berjalan, dalam satuan terkecil.
+     * Tanpa batas tanggal = seluruh riwayat. Bila "dari" diisi, baris pertama memuat saldo sebelum tanggal itu.
+     *
+     * @return array<string, mixed>
+     */
+    public function kartuPersediaan(Barang $barang, ?string $dari, ?string $sampai): array
+    {
+        $semua = MutasiStok::query()->with('pembuat')->where('barang_id', $barang->id)->orderBy('tanggal')->orderBy('id')->get();
+
+        // Nomor dokumen untuk kolom Dokumen: dua kueri saja, bukan satu per baris.
+        $nomorKeluar = BarangKeluar::query()->whereIn('id', $semua->where('ref_tipe', 'barang_keluar')->pluck('ref_id')->filter()->unique())->pluck('nomor', 'id');
+        $nomorMasuk = BarangMasuk::query()->whereIn('id', $semua->where('ref_tipe', 'barang_masuk')->pluck('ref_id')->filter()->unique())->pluck('nomor', 'id');
+
+        $saldo = 0;
+        $baris = [];
+        foreach ($semua as $m) {
+            $tgl = $m->tanggal->toDateString();
+            $saldo += $m->jumlah;
+            if ($dari !== null && $tgl < $dari) {
+                continue;
+            }
+            if ($sampai !== null && $tgl > $sampai) {
+                continue;
+            }
+            $dokumen = match ($m->ref_tipe) {
+                'barang_keluar' => 'Nota ' . ($nomorKeluar[$m->ref_id] ?? ('#' . $m->ref_id)),
+                'barang_masuk' => 'BST ' . ($nomorMasuk[$m->ref_id] ?? ('#' . $m->ref_id)),
+                'impor_batch' => 'Impor UC #' . $m->ref_id,
+                default => '',
+            };
+            $baris[] = [
+                'tanggal' => Tanggal::pendek($tgl),
+                'jenis' => $m->labelJenis(),
+                'dokumen' => $dokumen,
+                'masuk' => $m->jumlah > 0 ? $m->jumlah : '',
+                'keluar' => $m->jumlah < 0 ? -1 * $m->jumlah : '',
+                'saldo' => $saldo,
+                // Catatan mutasi sering hanya mengulang nomor dokumen; jangan dicetak dua kali.
+                'keterangan' => trim((string) ($m->keterangan ?? '')) === $dokumen ? '' : (string) ($m->keterangan ?? ''),
+                'oleh' => (string) ($m->pembuat->name ?? ''),
+            ];
+        }
+
+        if ($dari !== null) {
+            $sebelum = (int) $semua->filter(fn ($m) => $m->tanggal->toDateString() < $dari)->sum('jumlah');
+            array_unshift($baris, [
+                'tanggal' => '', 'jenis' => 'Saldo sebelum ' . Tanggal::pendek($dari), 'dokumen' => '', 'masuk' => '', 'keluar' => '',
+                'saldo' => $sebelum, 'keterangan' => '', 'oleh' => '',
+            ]);
+        }
+
+        $periode = ($dari === null && $sampai === null)
+            ? 'Seluruh riwayat'
+            : 'Periode ' . ($dari !== null ? Tanggal::pendek($dari) : 'awal') . ' s.d. ' . ($sampai !== null ? Tanggal::pendek($sampai) : 'sekarang');
+
+        return [
+            'judul' => 'Kartu Persediaan',
+            'subjudul' => $barang->nama_baku . ' · Kode ' . $barang->kode . ' · Satuan ' . $barang->satuan . ' · ' . $periode,
+            'orientasi' => 'landscape',
+            'kolom' => [
+                ['kunci' => 'tanggal', 'label' => 'Tanggal', 'format' => 'teks', 'rata' => 'tengah'],
+                ['kunci' => 'jenis', 'label' => 'Jenis', 'format' => 'teks', 'rata' => 'kiri'],
+                ['kunci' => 'dokumen', 'label' => 'Dokumen', 'format' => 'teks', 'rata' => 'kiri'],
+                ['kunci' => 'masuk', 'label' => 'Masuk', 'format' => 'angka', 'rata' => 'kanan'],
+                ['kunci' => 'keluar', 'label' => 'Keluar', 'format' => 'angka', 'rata' => 'kanan'],
+                ['kunci' => 'saldo', 'label' => 'Saldo', 'format' => 'angka', 'rata' => 'kanan'],
+                ['kunci' => 'keterangan', 'label' => 'Keterangan', 'format' => 'teks', 'rata' => 'kiri'],
+                ['kunci' => 'oleh', 'label' => 'Oleh', 'format' => 'teks', 'rata' => 'kiri'],
+            ],
+            'baris' => $baris,
+            'total' => null,
+            'catatan' => 'Satuan terkecil (' . $barang->satuan . '). Stok saat ini ' . number_format($barang->stok_saat_ini, 0, ',', '.') . ' ' . $barang->satuan
+                . '. Pembatalan tercatat sebagai mutasi lawan, bukan penghapusan.',
+        ];
+    }
+
+    /**
+     * Daftar BST (FR-70) dengan penyaring yang sama seperti layar daftar. Urut dari yang paling lama agar enak dibaca
+     * sebagai register.
+     *
+     * @param  array<string, mixed>  $filter
+     * @return array<string, mixed>
+     */
+    public function daftarBst(array $filter): array
+    {
+        $data = BarangMasuk::query()->select('barang_masuk.*')->addSelect([
+            'rinci_count' => BarangMasukRinci::query()->selectRaw('count(*)')->whereColumn('barang_masuk_id', 'barang_masuk.id'),
+            'nilai_total' => BarangMasukRinci::query()->selectRaw('coalesce(sum(nilai), 0)')->whereColumn('barang_masuk_id', 'barang_masuk.id'),
+            'selisih_count' => BarangMasukRinci::query()->selectRaw('count(*)')->whereColumn('barang_masuk_id', 'barang_masuk.id')->where('selisih', '<>', 0),
+        ])->saring($filter)->orderBy('tanggal')->orderBy('id')->get();
+
+        $baris = [];
+        $terbit = 0;
+        $batal = 0;
+        $nilai = 0.0;
+        foreach ($data as $i => $b) {
+            $dibatalkan = $b->status === 'dibatalkan';
+            $dibatalkan ? $batal++ : $terbit++;
+            if (! $dibatalkan) {
+                $nilai += (float) $b->nilai_total;
+            }
+            $baris[] = [
+                'no' => $i + 1,
+                'nomor' => $b->nomor,
+                'tanggal' => Tanggal::pendek($b->tanggal->toDateString()),
+                'penyedia' => $b->penyedia_nama,
+                'no_nota' => (string) ($b->no_nota ?? ''),
+                'baris' => (int) $b->rinci_count,
+                'selisih' => (int) $b->selisih_count,
+                'nilai' => (float) $b->nilai_total,
+                'sakti' => $dibatalkan ? '-' : ($b->sudahDiinputSakti() ? 'Sudah' : 'Belum'),
+                'status' => $dibatalkan ? 'Dibatalkan' : 'Terbit',
+            ];
+        }
+
+        $syarat = [];
+        if (! empty($filter['dari']) || ! empty($filter['sampai'])) {
+            $syarat[] = 'Periode ' . (! empty($filter['dari']) ? Tanggal::pendek($filter['dari']) : 'awal') . ' s.d. ' . (! empty($filter['sampai']) ? Tanggal::pendek($filter['sampai']) : 'sekarang');
+        }
+        if (trim((string) ($filter['q'] ?? '')) !== '') {
+            $syarat[] = 'Kata kunci "' . trim((string) $filter['q']) . '"';
+        }
+        if (in_array($filter['status'] ?? null, ['terbit', 'dibatalkan'], true)) {
+            $syarat[] = 'Status ' . $filter['status'];
+        }
+        if (in_array($filter['sakti'] ?? null, ['belum', 'sudah'], true)) {
+            $syarat[] = 'SAKTI ' . $filter['sakti'] . ' diinput';
+        }
+
+        return [
+            'judul' => 'Daftar Berita Acara Serah Terima (BST)',
+            'subjudul' => $syarat === [] ? 'Semua BST' : implode(' · ', $syarat),
+            'orientasi' => 'landscape',
+            'kolom' => [
+                ['kunci' => 'no', 'label' => 'No', 'format' => 'angka', 'rata' => 'tengah'],
+                ['kunci' => 'nomor', 'label' => 'Nomor BST', 'format' => 'teks', 'rata' => 'kiri'],
+                ['kunci' => 'tanggal', 'label' => 'Tanggal', 'format' => 'teks', 'rata' => 'tengah'],
+                ['kunci' => 'penyedia', 'label' => 'Penyedia', 'format' => 'teks', 'rata' => 'kiri'],
+                ['kunci' => 'no_nota', 'label' => 'No. nota', 'format' => 'teks', 'rata' => 'kiri'],
+                ['kunci' => 'baris', 'label' => 'Baris', 'format' => 'angka', 'rata' => 'kanan'],
+                ['kunci' => 'selisih', 'label' => 'Baris selisih', 'format' => 'angka', 'rata' => 'kanan'],
+                ['kunci' => 'nilai', 'label' => 'Nilai (Rp)', 'format' => 'rupiah', 'rata' => 'kanan'],
+                ['kunci' => 'sakti', 'label' => 'Diinput SAKTI', 'format' => 'teks', 'rata' => 'tengah'],
+                ['kunci' => 'status', 'label' => 'Status', 'format' => 'teks', 'rata' => 'tengah'],
+            ],
+            'baris' => $baris,
+            'total' => null,
+            'catatan' => count($baris) . ' BST (' . $terbit . ' terbit, ' . $batal . ' dibatalkan). Total nilai BST terbit Rp ' . number_format($nilai, 0, ',', '.') . '. "Baris selisih" = baris yang jumlah terimanya berbeda dari nota.',
+        ];
+    }
+
+    /**
+     * Dokumen berstatus terbit pada rentang tanggal kejadian, lengkap dengan keterlambatan input (hari) = tanggal input
+     * dikurangi tanggal kejadian. Dihitung di PHP dari dua tanggal murni agar sama di semua mesin database.
+     *
+     * @return array<int, array{jenis: string, nomor: string, tanggal: string, diinput: string, telat: int, oleh: string}>
+     */
+    private function dokumenDenganKeterlambatan(string $dari, string $sampai): array
+    {
+        $hasil = [];
+        foreach (['Barang Keluar (nota)' => 'barang_keluar', 'Barang Masuk (BST)' => 'barang_masuk'] as $jenis => $tabel) {
+            $baris = DB::table($tabel . ' as d')->leftJoin('users as u', 'u.id', '=', 'd.dibuat_oleh')
+                ->where('d.status', 'terbit')->whereBetween('d.tanggal', [$dari, $sampai])
+                ->orderBy('d.tanggal')->orderBy('d.id')
+                ->get(['d.nomor', 'd.tanggal', 'd.created_at', 'u.name as oleh']);
+            foreach ($baris as $r) {
+                $tgl = substr((string) $r->tanggal, 0, 10);
+                $diinput = substr((string) $r->created_at, 0, 10);
+                $telat = (int) round((strtotime($diinput) - strtotime($tgl)) / 86400);
+                $hasil[] = [
+                    'jenis' => $jenis, 'nomor' => (string) $r->nomor, 'tanggal' => $tgl,
+                    'diinput' => (string) $r->created_at, 'telat' => max(0, $telat), 'oleh' => (string) ($r->oleh ?? ''),
+                ];
+            }
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Ringkasan metrik PRD "tercatat pada hari kejadian" (target 95%).
+     *
+     * @return array{jumlah: int, tepat: int, persen: float|null}
+     */
+    public function ketepatanRingkas(string $dari, string $sampai): array
+    {
+        $dok = $this->dokumenDenganKeterlambatan($dari, $sampai);
+        $tepat = count(array_filter($dok, fn ($d) => $d['telat'] === 0));
+
+        return ['jumlah' => count($dok), 'tepat' => $tepat, 'persen' => $dok === [] ? null : round($tepat / count($dok) * 100, 1)];
+    }
+
+    /**
+     * Ketepatan pencatatan: seberapa banyak nota dan BST dicatat pada hari kejadiannya. Mode "ringkas" memuat angka per
+     * jenis; mode "terlambat" memuat daftar dokumen yang dicatat setelah hari kejadian.
+     *
+     * @return array<string, mixed>
+     */
+    public function ketepatanPencatatan(string $dari, string $sampai, string $mode = 'ringkas'): array
+    {
+        $dok = $this->dokumenDenganKeterlambatan($dari, $sampai);
+        $target = (float) config('simba.target_tepat_persen', 95);
+        $subjudul = 'Periode ' . Tanggal::pendek($dari) . ' s.d. ' . Tanggal::pendek($sampai);
+        $catatanDasar = 'Tanggal kejadian = tanggal yang dipilih saat mencatat; diinput = waktu sistem menyimpan. Dokumen yang dibatalkan tidak dihitung.';
+
+        if ($mode === 'terlambat') {
+            $telat = array_values(array_filter($dok, fn ($d) => $d['telat'] > 0));
+            usort($telat, fn ($a, $b) => [$b['telat'], $a['tanggal']] <=> [$a['telat'], $b['tanggal']]);
+            $baris = [];
+            foreach ($telat as $i => $d) {
+                $baris[] = [
+                    'no' => $i + 1, 'jenis' => $d['jenis'], 'nomor' => $d['nomor'], 'tanggal' => Tanggal::pendek($d['tanggal']),
+                    'diinput' => date('d/m/Y H:i', (int) strtotime($d['diinput'])), 'telat' => $d['telat'], 'oleh' => $d['oleh'],
+                ];
+            }
+
+            return [
+                'judul' => 'Dokumen yang Dicatat Setelah Hari Kejadian',
+                'subjudul' => $subjudul,
+                'orientasi' => 'portrait',
+                'kolom' => [
+                    ['kunci' => 'no', 'label' => 'No', 'format' => 'angka', 'rata' => 'tengah'],
+                    ['kunci' => 'jenis', 'label' => 'Jenis', 'format' => 'teks', 'rata' => 'kiri'],
+                    ['kunci' => 'nomor', 'label' => 'Nomor', 'format' => 'teks', 'rata' => 'kiri'],
+                    ['kunci' => 'tanggal', 'label' => 'Tanggal kejadian', 'format' => 'teks', 'rata' => 'tengah'],
+                    ['kunci' => 'diinput', 'label' => 'Diinput pada', 'format' => 'teks', 'rata' => 'tengah'],
+                    ['kunci' => 'telat', 'label' => 'Terlambat (hari)', 'format' => 'angka', 'rata' => 'kanan'],
+                    ['kunci' => 'oleh', 'label' => 'Dicatat oleh', 'format' => 'teks', 'rata' => 'kiri'],
+                ],
+                'baris' => $baris,
+                'total' => null,
+                'catatan' => ($baris === [] ? 'Semua dokumen pada periode ini dicatat pada hari kejadian. ' : count($baris) . ' dokumen dicatat setelah hari kejadian, yang paling terlambat di atas. ') . $catatanDasar,
+            ];
+        }
+
+        $kelompok = ['Barang Keluar (nota)' => [], 'Barang Masuk (BST)' => [], 'Semua dokumen' => []];
+        foreach ($dok as $d) {
+            $kelompok[$d['jenis']][] = $d['telat'];
+            $kelompok['Semua dokumen'][] = $d['telat'];
+        }
+        $baris = [];
+        foreach ($kelompok as $jenis => $telatan) {
+            $n = count($telatan);
+            $tepat = count(array_filter($telatan, fn ($t) => $t === 0));
+            $persen = $n === 0 ? null : round($tepat / $n * 100, 1);
+            $baris[] = [
+                'jenis' => $jenis,
+                'jumlah' => $n,
+                'tepat' => $tepat,
+                'telat12' => count(array_filter($telatan, fn ($t) => $t >= 1 && $t <= 2)),
+                'telat3' => count(array_filter($telatan, fn ($t) => $t >= 3)),
+                'persen' => $persen === null ? '-' : number_format($persen, 1, ',', '.') . '%',
+                'status' => $persen === null ? '-' : ($persen >= $target ? 'Tercapai' : 'Belum tercapai'),
+            ];
+        }
+
+        return [
+            'judul' => 'Ketepatan Pencatatan',
+            'subjudul' => $subjudul,
+            'orientasi' => 'portrait',
+            'kolom' => [
+                ['kunci' => 'jenis', 'label' => 'Jenis dokumen', 'format' => 'teks', 'rata' => 'kiri'],
+                ['kunci' => 'jumlah', 'label' => 'Jumlah', 'format' => 'angka', 'rata' => 'kanan'],
+                ['kunci' => 'tepat', 'label' => 'Tepat hari itu', 'format' => 'angka', 'rata' => 'kanan'],
+                ['kunci' => 'telat12', 'label' => 'Terlambat 1 sampai 2 hari', 'format' => 'angka', 'rata' => 'kanan'],
+                ['kunci' => 'telat3', 'label' => 'Terlambat lebih dari 2 hari', 'format' => 'angka', 'rata' => 'kanan'],
+                ['kunci' => 'persen', 'label' => '% tepat hari itu', 'format' => 'teks', 'rata' => 'kanan'],
+                ['kunci' => 'status', 'label' => 'Target ' . rtrim(rtrim(number_format($target, 1, ',', '.'), '0'), ',') . '%', 'format' => 'teks', 'rata' => 'tengah'],
+            ],
+            'baris' => $baris,
+            'total' => null,
+            'catatan' => 'Target PRD: minimal ' . rtrim(rtrim(number_format($target, 1, ',', '.'), '0'), ',') . '% dokumen tercatat pada hari kejadian. ' . $catatanDasar,
+        ];
+    }
+
+    /**
+     * Selisih penerimaan (FR-32): baris BST yang jumlah terimanya berbeda dari nota penyedia. Hanya BST berstatus
+     * terbit. Selisih = diterima dikurangi menurut nota (negatif = kurang kirim, positif = lebih kirim), dalam satuan
+     * beli sesuai nota.
+     *
+     * @return array<string, mixed>
+     */
+    public function selisihPenerimaan(string $dari, string $sampai): array
+    {
+        $data = DB::table('barang_masuk_rinci as r')
+            ->join('barang_masuk as m', 'm.id', '=', 'r.barang_masuk_id')
+            ->where('m.status', 'terbit')
+            ->where('r.selisih', '<>', 0)
+            ->whereBetween('m.tanggal', [$dari, $sampai])
+            ->orderBy('m.tanggal')->orderBy('m.id')->orderBy('r.urut')
+            ->get([
+                'm.tanggal as tanggal', 'm.nomor as nomor', 'm.no_nota as no_nota', 'm.penyedia_nama as penyedia',
+                'r.nama_barang as nama', 'r.jumlah_nota as nota', 'r.jumlah as terima', 'r.selisih as selisih',
+                'r.satuan as satuan', 'r.keterangan as keterangan',
+            ]);
+
+        $baris = [];
+        $kurang = 0;
+        $lebih = 0;
+        $bst = [];
+        foreach ($data->values() as $i => $r) {
+            $selisih = (int) $r->selisih;
+            $selisih < 0 ? $kurang++ : $lebih++;
+            $bst[$r->nomor] = true;
+            $baris[] = [
+                'no' => $i + 1,
+                'tanggal' => Tanggal::pendek($r->tanggal),
+                'nomor' => $r->nomor,
+                'no_nota' => $r->no_nota ?? '',
+                'penyedia' => $r->penyedia,
+                'nama' => $r->nama,
+                'nota' => (int) $r->nota,
+                'terima' => (int) $r->terima,
+                'selisih' => $selisih,
+                'satuan' => $r->satuan,
+                'keterangan' => $r->keterangan ?? '',
+            ];
+        }
+
+        return [
+            'judul' => 'Laporan Selisih Penerimaan (Nota vs Fisik)',
+            'subjudul' => 'Periode ' . Tanggal::pendek($dari) . ' s.d. ' . Tanggal::pendek($sampai),
+            'orientasi' => 'landscape',
+            'kolom' => [
+                ['kunci' => 'no', 'label' => 'No', 'format' => 'angka', 'rata' => 'tengah'],
+                ['kunci' => 'tanggal', 'label' => 'Tanggal', 'format' => 'teks', 'rata' => 'tengah'],
+                ['kunci' => 'nomor', 'label' => 'Nomor BST', 'format' => 'teks', 'rata' => 'kiri'],
+                ['kunci' => 'no_nota', 'label' => 'No. nota', 'format' => 'teks', 'rata' => 'kiri'],
+                ['kunci' => 'penyedia', 'label' => 'Penyedia', 'format' => 'teks', 'rata' => 'kiri'],
+                ['kunci' => 'nama', 'label' => 'Nama barang', 'format' => 'teks', 'rata' => 'kiri'],
+                ['kunci' => 'nota', 'label' => 'Menurut nota', 'format' => 'angka', 'rata' => 'kanan'],
+                ['kunci' => 'terima', 'label' => 'Diterima', 'format' => 'angka', 'rata' => 'kanan'],
+                ['kunci' => 'selisih', 'label' => 'Selisih', 'format' => 'angka', 'rata' => 'kanan'],
+                ['kunci' => 'satuan', 'label' => 'Satuan', 'format' => 'teks', 'rata' => 'tengah'],
+                ['kunci' => 'keterangan', 'label' => 'Keterangan', 'format' => 'teks', 'rata' => 'kiri'],
+            ],
+            'baris' => $baris,
+            'total' => null,
+            'catatan' => $baris === []
+                ? 'Tidak ada selisih penerimaan pada periode ini.'
+                : count($baris) . ' baris selisih pada ' . count($bst) . ' BST: ' . $kurang . ' kurang kirim, ' . $lebih . ' lebih kirim. '
+                    . 'Selisih = diterima dikurangi menurut nota (negatif berarti kurang). Satuan mengikuti nota, jadi kolom tidak dijumlahkan antarbarang. BST yang dibatalkan tidak dihitung.',
         ];
     }
 

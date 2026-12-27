@@ -4,15 +4,15 @@
 <h1>Impor UC <small>Bahan Opname SAKTI sebagai modal awal: master barang dan saldo awal</small></h1>
 @include('partials.galat')
 
-<div class="kartu" style="max-width:640px">
+<div class="kartu lebar-form">
     <form method="post" action="{{ route('impor.unggah') }}" enctype="multipart/form-data">
         @csrf
-        <label>Berkas UC (.xlsx)
-            <input type="file" name="berkas" accept=".xlsx" required>
-            <small class="catatan">Contoh: UC_PER014_Bahan_Opname_Fisik.xlsx. Berkas tidak langsung disimpan: Anda akan melihat pratinjau dulu.</small>
+        <label>Berkas UC (.xlsx atau .csv)
+            <input type="file" name="berkas" accept=".xlsx,.csv" required>
+            <small class="catatan">Contoh: UC_PER014_Bahan_Opname_Fisik.xlsx. Berkas tidak langsung disimpan: Anda akan melihat pratinjau dulu. Untuk CSV, baris judul harus memuat Kode Barang, Nama Barang, Satuan, dan Saldo; pemisah koma, titik koma, atau Tab; kolom Kode Barang harus berformat Teks.</small>
         </label>
-        <label style="margin-top:12px">Tanggal cut-off saldo awal
-            <input type="date" name="tanggal_cutoff" value="{{ old('tanggal_cutoff') }}" max="{{ now()->toDateString() }}" style="max-width:200px">
+        <label class="jarak-atas">Tanggal cut-off saldo awal
+            <input type="date" name="tanggal_cutoff" value="{{ old('tanggal_cutoff') }}" max="{{ now()->toDateString() }}" class="pendek">
             <small class="catatan">Kosongkan untuk memakai tanggal cetak di berkas UC.</small>
         </label>
         <div class="aksi"><button type="submit" class="btn btn-primary">Baca dan periksa berkas</button></div>
@@ -20,7 +20,7 @@
 </div>
 
 <h2>Riwayat impor</h2>
-<table class="tabel">
+<div class="tabel-wadah"><table class="tabel">
     <thead><tr><th>#</th><th>Berkas</th><th>Cut-off</th><th class="r">Baris</th><th class="r">Bersaldo</th><th class="r">Galat</th><th>Status</th><th>Oleh</th><th></th></tr></thead>
     <tbody>
     @forelse ($batch as $b)
@@ -45,5 +45,5 @@
         <tr><td colspan="9" class="muted">Belum ada impor.</td></tr>
     @endforelse
     </tbody>
-</table>
+</table></div>
 @endsection

@@ -21,9 +21,12 @@ final class Rekonsiliator
      * @param  array<int, array<string, mixed>>  $uc  baris dari UcParser::baca() (kode, nama, satuan, saldo, galat)
      * @param  array<int, array{id: int, kode: string, nama: string, satuan: string, sementara: bool, konversi: array<string, int>}>  $barang
      * @param  array<int|string, int>  $stok  barang_id => stok SIMBA pada tanggal acuan (satuan terkecil)
+     * @param  bool  $lengkap  true: daftar SAKTI memuat semua barang (UC), sehingga barang SIMBA yang tidak ada di daftar
+     *                         dilaporkan "hanya di SIMBA". false: daftar sebagian (input manual), barang yang tidak
+     *                         disebut dilewati karena tidak ada klaim apa pun tentang saldonya di SAKTI.
      * @return array{baris: array<int, array<string, mixed>>, ringkas: array<string, int>}
      */
-    public static function bandingkan(array $uc, array $barang, array $stok): array
+    public static function bandingkan(array $uc, array $barang, array $stok, bool $lengkap = true): array
     {
         $perKode = [];
         $sementaraPerNama = [];
@@ -96,7 +99,7 @@ final class Rekonsiliator
             $baris[] = self::baris($b['id'], $b['kode'], $b['nama'], (string) $u['satuan'], $saldo, $b['satuan'], $simba, $konversi, $selisih, $status, $catatan);
         }
 
-        foreach ($barang as $b) {
+        foreach ($lengkap ? $barang : [] as $b) {
             if (isset($dipakai[$b['id']])) {
                 continue;
             }

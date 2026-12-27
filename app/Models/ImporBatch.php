@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\TanggalSaja;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,7 +14,7 @@ class ImporBatch extends Model
     protected $guarded = [];
 
     protected $casts = [
-        'tanggal_cutoff' => 'date',
+        'tanggal_cutoff' => TanggalSaja::class,
         'disahkan_pada' => 'datetime',
     ];
 

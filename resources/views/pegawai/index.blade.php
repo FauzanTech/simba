@@ -4,21 +4,21 @@
 <h1>Pegawai / Penerima Barang <small>dipilih saat membuat nota</small></h1>
 @include('partials.galat')
 
-<div class="dua" style="margin-bottom:18px">
+<div class="dua jarak">
     <div class="kartu">
-        <strong>Tambah satu pegawai</strong>
-        <form method="post" action="{{ route('pegawai.simpan') }}" style="margin-top:8px">
+        <h2 class="judul-kartu">Tambah satu pegawai</h2>
+        <form method="post" action="{{ route('pegawai.simpan') }}">
             @csrf
             <label>Nama <input type="text" name="nama" value="{{ old('nama') }}" maxlength="150" required></label>
-            <label style="margin-top:8px">NIP <input type="text" name="nip" value="{{ old('nip') }}" maxlength="30"></label>
-            <label style="margin-top:8px">Unit kerja <input type="text" name="unit_kerja" value="{{ old('unit_kerja') }}" maxlength="150"></label>
-            <label style="margin-top:8px">Jabatan <input type="text" name="jabatan" value="{{ old('jabatan') }}" maxlength="150"></label>
+            <label class="jarak-atas">NIP <input type="text" name="nip" value="{{ old('nip') }}" maxlength="30"></label>
+            <label class="jarak-atas">Unit kerja <input type="text" name="unit_kerja" value="{{ old('unit_kerja') }}" maxlength="150"></label>
+            <label class="jarak-atas">Jabatan <input type="text" name="jabatan" value="{{ old('jabatan') }}" maxlength="150"></label>
             <div class="aksi"><button type="submit" class="btn btn-primary">Tambah</button></div>
         </form>
     </div>
     <div class="kartu">
-        <strong>Tempel banyak sekaligus</strong>
-        <form method="post" action="{{ route('pegawai.impor') }}" style="margin-top:8px">
+        <h2 class="judul-kartu">Tempel banyak sekaligus</h2>
+        <form method="post" action="{{ route('pegawai.impor') }}">
             @csrf
             <label>Satu pegawai per baris: Nama, NIP, Unit kerja, Jabatan
                 <textarea name="daftar" rows="7" placeholder="Salin dari Excel (kolom dipisah tab) atau ketik dengan tanda |">{{ old('daftar') }}</textarea>
@@ -41,7 +41,7 @@
     <button type="submit" class="btn">Terapkan</button>
 </form>
 
-<table class="tabel">
+<div class="tabel-wadah"><table class="tabel">
     <thead><tr><th>Nama</th><th>NIP</th><th>Unit kerja</th><th>Jabatan</th><th>Status</th><th></th></tr></thead>
     <tbody>
     @forelse ($pegawai as $p)
@@ -63,6 +63,6 @@
         <tr><td colspan="6" class="muted">Belum ada pegawai. Tambahkan dulu agar bisa dipilih sebagai penerima di nota.</td></tr>
     @endforelse
     </tbody>
-</table>
+</table></div>
 @include('partials.pager', ['p' => $pegawai])
 @endsection

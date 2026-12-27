@@ -28,6 +28,21 @@ class RekonsiliatorTest extends TestCase
         return $out;
     }
 
+    public function test_daftar_sebagian_tidak_melaporkan_hanya_simba(): void
+    {
+        $barang = [$this->b(1, '1010301001000001', 'Pensil 2B'), $this->b(2, '1010301001000002', 'Spidol'), $this->b(3, '1010301001000003', 'Map')];
+        $uc = [$this->u('1010301001000001', 'Pensil 2B', 'Buah', 10)];
+        $stok = [1 => 10, 2 => 5, 3 => 4];
+
+        $lengkap = Rekonsiliator::bandingkan($uc, $barang, $stok);
+        $this->assertSame(2, $lengkap['ringkas']['hanya_simba'], 'daftar lengkap: yang tidak disebut dianggap 0 di SAKTI');
+
+        $sebagian = Rekonsiliator::bandingkan($uc, $barang, $stok, false);
+        $this->assertSame(0, $sebagian['ringkas']['hanya_simba']);
+        $this->assertSame(1, $sebagian['ringkas']['cocok']);
+        $this->assertCount(1, $sebagian['baris'], 'hanya barang yang disebut yang dibandingkan');
+    }
+
     public function test_cocok_selisih_dan_nol(): void
     {
         $barang = [$this->b(1, '1010301001000001', 'Pensil 2B'), $this->b(2, '1010301001000002', 'Spidol'), $this->b(3, '1010301001000003', 'Lama')];

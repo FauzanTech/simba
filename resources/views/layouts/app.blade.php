@@ -4,82 +4,85 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>@yield('judul') · SIMBA</title>
-<link rel="stylesheet" href="{{ asset('css/simba.css') }}">
+@include('partials.tema')
+<link rel="icon" href="{{ asset('img/logo-bps.png') }}">
+<link rel="preload" href="{{ asset('fonts/public-sans.woff2') }}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ asset('css/simba.css') }}?v={{ filemtime(public_path('css/simba.css')) }}">
 </head>
 <body>
-<a class="lewati" href="#konten">Lewati ke konten utama</a>
 @php
     $u = auth()->user();
     $lihat = $u->punyaPeran('admin', 'pengurus_barang', 'operator_sakti', 'pimpinan');
     $tulis = $u->punyaPeran('admin', 'pengurus_barang');
+    $admin = $u->punyaPeran('admin');
+
+    // [nama rute, label, ikon, pola rute aktif, boleh tampil]
+    $menu = [
+        '' => [
+            ['dashboard', 'Dashboard', 'dashboard', ['dashboard'], true],
+            ['masuk.create', 'Catat barang masuk', 'masuk', ['masuk.create'], $tulis],
+            ['masuk.index', 'Daftar BST', 'dokumen', ['masuk.index', 'masuk.show'], true],
+            ['keluar.create', 'Catat barang keluar', 'keluar', ['keluar.create'], $tulis],
+            ['keluar.index', 'Daftar nota', 'nota', ['keluar.index', 'keluar.show'], $lihat],
+            ['stok.index', 'Stok', 'stok', ['stok.*'], true],
+            ['laporan.index', 'Laporan', 'laporan', ['laporan.*'], true],
+            ['rekon.index', 'Rekonsiliasi', 'rekonsiliasi', ['rekon.*'], $lihat],
+            ['barang.index', 'Master barang', 'daftar', ['barang.*'], $lihat],
+        ],
+        'Data' => [
+            ['penyesuaian.index', 'Penyesuaian stok', 'penyesuaian', ['penyesuaian.*'], $tulis],
+            ['impor.index', 'Impor UC (saldo awal)', 'unggah', ['impor.*'], $tulis],
+            ['kategori.index', 'Kategori barang', 'kategori', ['kategori.*'], $tulis],
+            ['pegawai.index', 'Pegawai / penerima', 'pegawai', ['pegawai.*'], $tulis],
+        ],
+        'Admin' => [
+            ['pengguna.index', 'Pengguna', 'pengguna', ['pengguna.*'], $admin],
+            ['pengaturan.edit', 'Pengaturan', 'pengaturan', ['pengaturan.*'], $admin],
+            ['audit.index', 'Jejak audit', 'audit', ['audit.*'], $admin],
+            ['cadangan.index', 'Cadangan', 'cadangan', ['cadangan.*'], $admin],
+        ],
+    ];
 @endphp
+<a class="lewati" href="#isi">Langsung ke isi</a>
 <div class="app">
-    <aside class="side" aria-label="Navigasi SIMBA">
+    <aside class="side" id="menu-samping">
         <div class="brand">
-            <img src="{{ asset('img/logo-bps.png') }}" alt="BPS">
-            <div><strong>SIMBA</strong><small>BPS Kab. Pangkep</small></div>
+            <img src="{{ asset('img/logo-bps.png') }}" alt="Logo BPS">
+            <div class="teks"><strong>SIMBA</strong><small>BPS Kab. Pangkep</small></div>
+            <button type="button" class="btn tombol-menu" aria-expanded="false" aria-controls="menu-samping"><x-ikon nama="menu" /> Menu</button>
+            <button type="button" class="tombol-lipat" aria-controls="menu-samping" aria-expanded="true" aria-label="Tutup menu samping"><x-ikon nama="panel" /></button>
         </div>
+        <div class="pita" aria-hidden="true"><i></i><i></i></div>
         <nav aria-label="Menu utama">
-            <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'on' : '' }}">Dashboard</a>
-            <div class="judul">Transaksi</div>
-            @if ($tulis)
-                <a href="{{ route('masuk.create') }}" class="{{ request()->routeIs('masuk.create') ? 'on' : '' }}">Barang masuk · BST</a>
-            @endif
-            <a href="{{ route('masuk.index') }}" class="{{ request()->routeIs('masuk.index', 'masuk.show') ? 'on' : '' }}">Daftar BST</a>
-            @if ($tulis)
-                <a href="{{ route('keluar.create') }}" class="{{ request()->routeIs('keluar.create') ? 'on' : '' }}">Barang keluar</a>
-            @endif
-            @if ($lihat)
-                <a href="{{ route('keluar.index') }}" class="{{ request()->routeIs('keluar.index', 'keluar.show') ? 'on' : '' }}">Daftar Nota</a>
-            @endif
-            <div class="judul">Persediaan</div>
-            <a href="{{ route('stok.index') }}" class="{{ request()->routeIs('stok.*') ? 'on' : '' }}">Stok</a>
-            @if ($lihat)
-                <a href="{{ route('barang.index') }}" class="{{ request()->routeIs('barang.*') ? 'on' : '' }}">Master Barang</a>
-            @endif
-            @if ($tulis)
-                <a href="{{ route('penyesuaian.index') }}" class="{{ request()->routeIs('penyesuaian.*') ? 'on' : '' }}">Penyesuaian stok</a>
-                <a href="{{ route('impor.index') }}" class="{{ request()->routeIs('impor.*') ? 'on' : '' }}">Impor UC · saldo awal</a>
-            @endif
-            <div class="judul">Laporan</div>
-            <a href="{{ route('laporan.index') }}" class="{{ request()->routeIs('laporan.*') ? 'on' : '' }}">Laporan</a>
-            @if ($lihat)
-                <a href="{{ route('rekon.index') }}" class="{{ request()->routeIs('rekon.*') ? 'on' : '' }}">Rekonsiliasi</a>
-            @endif
-            @if ($tulis)
-                <div class="judul">Data pendukung</div>
-                <a href="{{ route('pegawai.index') }}" class="{{ request()->routeIs('pegawai.*') ? 'on' : '' }}">Pegawai dan penerima</a>
-            @endif
-            @if ($u->punyaPeran('admin'))
-                <div class="judul">Administrasi</div>
-                <a href="{{ route('pengguna.index') }}" class="{{ request()->routeIs('pengguna.*') ? 'on' : '' }}">Pengguna</a>
-                <a href="{{ route('pengaturan.edit') }}" class="{{ request()->routeIs('pengaturan.*') ? 'on' : '' }}">Pengaturan</a>
-                <a href="{{ route('audit.index') }}" class="{{ request()->routeIs('audit.*') ? 'on' : '' }}">Jejak Audit</a>
-                <a href="{{ route('cadangan.index') }}" class="{{ request()->routeIs('cadangan.*') ? 'on' : '' }}">Cadangan</a>
-            @endif
+            @foreach ($menu as $kelompok => $isiMenu)
+                @php $tampil = array_filter($isiMenu, fn (array $m): bool => $m[4]); @endphp
+                @continue($tampil === [])
+                @if ($kelompok !== '')
+                    <div class="judul"><span class="teks">{{ $kelompok }}</span></div>
+                @endif
+                @foreach ($tampil as [$rute, $labelMenu, $ikon, $pola])
+                    <a href="{{ route($rute) }}" @class(['on' => request()->routeIs(...$pola)]) @if (request()->routeIs(...$pola)) aria-current="page" @endif title="{{ $labelMenu }}"><x-ikon :nama="$ikon" /><span class="teks">{{ $labelMenu }}</span></a>
+                @endforeach
+            @endforeach
         </nav>
         <div class="akun">
-            <div>{{ $u->name }}<br><span style="color:#7f9bb6">{{ $u->labelPeran() }}</span></div>
-            <div style="margin-top:6px">
-                <a href="{{ route('akun.sandi') }}">Ganti kata sandi</a> ·
-                <form method="post" action="{{ route('logout') }}">@csrf<button type="submit">Keluar</button></form>
+            <div class="siapa teks">{{ $u->name }}<small>{{ $u->labelPeran() }}</small></div>
+            <div class="akun-aksi">
+                <button type="button" class="tombol-tema"><x-ikon nama="bulan" class="saat-terang" /><x-ikon nama="matahari" class="saat-gelap" /><span class="teks">Mode gelap</span></button>
+                <a href="{{ route('akun.sandi') }}" title="Ganti kata sandi"><x-ikon nama="kunci" /><span class="teks">Ganti kata sandi</span></a>
+                <form method="post" action="{{ route('logout') }}">@csrf<button type="submit" title="Keluar"><x-ikon nama="logout" /><span class="teks">Keluar</span></button></form>
             </div>
         </div>
     </aside>
-    <main class="main" id="konten">
-        <div class="main-inner">
-        @if (session('sukses'))
-            <div class="alert alert-sukses">{{ session('sukses') }}</div>
-        @endif
-        @if (session('peringatan'))
-            <div class="alert alert-peringatan">{{ session('peringatan') }}</div>
-        @endif
-        @if (session('galat'))
-            <div class="alert alert-galat">{{ session('galat') }}</div>
-        @endif
+    <main class="main" id="isi">
+        @foreach (['sukses' => 'sukses', 'peringatan' => 'peringatan', 'info' => 'info', 'galat' => 'galat'] as $kunci => $jenis)
+            @if (session($kunci))
+                <div class="alert alert-{{ $jenis }}" role="{{ $jenis === 'galat' ? 'alert' : 'status' }}">{{ session($kunci) }}</div>
+            @endif
+        @endforeach
         @yield('isi')
-        </div>
     </main>
 </div>
+<script src="{{ asset('js/simba.js') }}?v={{ filemtime(public_path('js/simba.js')) }}"></script>
 </body>
 </html>

@@ -34,6 +34,15 @@
             <input type="text" name="satuan" value="{{ old('satuan', $barang->satuan) }}" maxlength="50" required>
         @endif
     </label>
+    <label>Kategori
+        <select name="kategori_id">
+            <option value="">(tanpa kategori)</option>
+            @foreach ($kategori as $kt)
+                <option value="{{ $kt->id }}" {{ (string) old('kategori_id', $barang->kategori_id) === (string) $kt->id ? 'selected' : '' }}>{{ $kt->nama }}</option>
+            @endforeach
+        </select>
+        <small class="catatan">Pengelompokan internal untuk mencari dan menyaring. Tidak mengubah nama barang. Kelola daftarnya di menu Kategori Barang.</small>
+    </label>
     <label>Merek <input type="text" name="merek" value="{{ old('merek', $barang->merek) }}" maxlength="100"></label>
     <label>Tipe <input type="text" name="tipe" value="{{ old('tipe', $barang->tipe) }}" maxlength="150"></label>
     <label>Stok minimum
@@ -49,9 +58,9 @@
 @if ($barang->exists)
     <h2>Satuan pembelian (konversi ke satuan terkecil)</h2>
     <div class="kartu form-kotak">
-        <p class="muted kecil" style="margin-top:0">Dipakai di Barang Masuk. Contoh: satuan terkecil “{{ $barang->satuan }}”, lalu tambah “Lusin” dengan faktor 12. Menerima 2 Lusin menambah stok 24 {{ $barang->satuan }}, dan BST mencetak hasil konversinya.</p>
+        <p class="muted kecil ket">Dipakai di Barang Masuk. Contoh: satuan terkecil “{{ $barang->satuan }}”, lalu tambah “Lusin” dengan faktor 12. Menerima 2 Lusin menambah stok 24 {{ $barang->satuan }}, dan BST mencetak hasil konversinya.</p>
         @if ($barang->satuanTambahan->count() > 0)
-            <table class="tabel" style="margin-bottom:12px">
+            <div class="tabel-wadah"><table class="tabel">
                 <thead><tr><th>Satuan</th><th class="r">Faktor</th><th></th></tr></thead>
                 <tbody>
                 @foreach ($barang->satuanTambahan as $s)
@@ -68,19 +77,19 @@
                     </tr>
                 @endforeach
                 </tbody>
-            </table>
+            </table></div>
         @endif
         @if ($barang->satuanTambahan->count() < $maksSatuan)
             <form method="post" action="{{ route('barang.satuan.tambah', $barang) }}">
                 @csrf
-                <div class="grid-3" style="margin-bottom:0">
+                <div class="grid-3">
                     <label>Nama satuan <input type="text" name="satuan_nama" maxlength="50" placeholder="mis. Lusin, Box, Rim" required></label>
                     <label>1 satuan ini = berapa {{ $barang->satuan }}? <input type="number" name="faktor" min="2" max="1000" placeholder="mis. 12" required></label>
                 </div>
                 <div class="aksi"><button type="submit" class="btn">Tambah satuan</button></div>
             </form>
         @else
-            <p class="muted kecil" style="margin:0">Batas {{ $maksSatuan }} satuan pembelian tambahan per barang sudah tercapai.</p>
+            <p class="muted kecil ket">Batas {{ $maksSatuan }} satuan pembelian tambahan per barang sudah tercapai.</p>
         @endif
     </div>
 @endif

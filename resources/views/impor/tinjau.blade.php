@@ -4,7 +4,7 @@
 <h1>Tinjau Impor UC <small>#{{ $batch->id }} · {{ $batch->nama_file }}</small></h1>
 @include('partials.galat')
 
-<div class="kartu" style="margin-bottom:14px">
+<div class="kartu jarak">
     <div><strong>{{ $batch->uakpb ?: 'UAKPB tidak terbaca' }}</strong> <span class="muted">{{ $batch->kode_uakpb }}</span></div>
     <div class="muted kecil">Tanggal cut-off: {{ $batch->tanggal_cutoff->format('d/m/Y') }} · Status:
         @if ($batch->status === 'disahkan')
@@ -21,7 +21,7 @@
     <div class="kartu"><div class="angka">{{ number_format($batch->total_saldo, 0, ',', '.') }}</div><div class="label">Total saldo (angka kontrol)</div></div>
     <div class="kartu"><div class="angka">{{ $batch->jumlah_siap - $batch->jumlah_bersaldo }}</div><div class="label">Saldo 0 (masuk master, nonaktif)</div></div>
     <div class="kartu"><div class="angka">{{ $batch->jumlah_lewati }}</div><div class="label">Dilewati</div></div>
-    <div class="kartu"><div class="angka" style="color:{{ $batch->jumlah_galat > 0 ? '#b91c1c' : 'inherit' }}">{{ $batch->jumlah_galat }}</div><div class="label">Galat (tidak diimpor)</div></div>
+    <div class="kartu"><div class="angka {{ $batch->jumlah_galat > 0 ? 'angka-galat' : '' }}">{{ $batch->jumlah_galat }}</div><div class="label">Galat (tidak diimpor)</div></div>
 </div>
 
 <p class="muted kecil">Cocokkan angka kontrol dengan total saldo pada cetakan UC dari SAKTI sebelum mengesahkan.</p>
@@ -32,7 +32,7 @@
     @endforeach
 </div>
 
-<table class="tabel">
+<div class="tabel-wadah"><table class="tabel">
     <thead><tr><th>Baris</th><th>Kode</th><th>Nama barang</th><th>Satuan</th><th class="r">Saldo</th><th>Status</th><th>Catatan</th></tr></thead>
     <tbody>
     @forelse ($baris as $r)
@@ -57,19 +57,19 @@
         <tr><td colspan="7" class="muted">Tidak ada baris pada kategori ini.</td></tr>
     @endforelse
     </tbody>
-</table>
+</table></div>
 @include('partials.pager', ['p' => $baris])
 
 @if ($batch->status === 'draft')
     <h2>Sahkan impor</h2>
-    <div class="kartu" style="max-width:640px">
-        <p style="margin-top:0">Pengesahan menulis master barang dan saldo awal ke buku mutasi. Baris berstatus galat tidak ikut. Setelah disahkan, saldo awal hanya bisa dikoreksi lewat penyesuaian.</p>
+    <div class="kartu lebar-form">
+        <p>Pengesahan menulis master barang dan saldo awal ke buku mutasi. Baris berstatus galat tidak ikut. Setelah disahkan, saldo awal hanya bisa dikoreksi lewat penyesuaian.</p>
         <form method="post" action="{{ route('impor.sahkan', $batch) }}">
             @csrf
             <label>Tanggal cut-off saldo awal
-                <input type="date" name="tanggal_cutoff" value="{{ old('tanggal_cutoff', $batch->tanggal_cutoff->toDateString()) }}" max="{{ now()->toDateString() }}" style="max-width:200px" required>
+                <input type="date" name="tanggal_cutoff" value="{{ old('tanggal_cutoff', $batch->tanggal_cutoff->toDateString()) }}" max="{{ now()->toDateString() }}" class="pendek" required>
             </label>
-            <label class="cek" style="margin-top:10px"><input type="checkbox" name="konfirmasi" value="1" required> Angka kontrol sudah cocok dengan cetakan UC dari SAKTI.</label>
+            <label class="cek jarak-atas"><input type="checkbox" name="konfirmasi" value="1" required> Angka kontrol sudah cocok dengan cetakan UC dari SAKTI.</label>
             <div class="aksi">
                 <button type="submit" class="btn btn-primary">Sahkan dan tulis ke sistem</button>
             </div>

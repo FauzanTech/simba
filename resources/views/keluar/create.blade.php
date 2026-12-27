@@ -6,9 +6,12 @@
 
 <form method="post" action="{{ route('keluar.store') }}" id="form-keluar" autocomplete="off">
     @csrf
-    <div class="grid-3">
+    <div class="kartu grid-3">
         <label>Tanggal
-            <input type="date" name="tanggal" value="{{ old('tanggal', $hariIni) }}" max="{{ $hariIni }}" required>
+            <input type="date" name="tanggal" value="{{ old('tanggal', $hariIni) }}" max="{{ $hariIni }}" @if ($kunciPeriode) min="{{ \Illuminate\Support\Carbon::parse($kunciPeriode)->addDay()->toDateString() }}" @endif data-hari-ini="{{ $hariIni }}" required>
+            @if ($kunciPeriode)
+                <small class="catatan">Periode sampai {{ \App\Support\Tanggal::pendek($kunciPeriode) }} dikunci (sudah direkonsiliasi tanpa selisih). Pilih tanggal setelahnya.</small>
+            @endif
         </label>
         <label>Penerima (Penanggung Jawab)
             <select name="pegawai_id" id="pegawai" required>
@@ -34,19 +37,20 @@
         <ul id="hasil" class="hasil" hidden></ul>
     </div>
 
-    <table class="tabel">
+    <div class="tabel-wadah"><table class="tabel">
         <thead><tr><th>No</th><th>Nama barang</th><th class="r">Stok</th><th class="c">Jumlah</th><th>Satuan</th><th>Keterangan</th><th></th></tr></thead>
         <tbody id="baris-nota"></tbody>
         <tfoot><tr id="baris-kosong"><td colspan="7" class="muted">Belum ada barang. Cari lalu pilih barang di atas.</td></tr></tfoot>
-    </table>
+    </table></div>
     <p class="muted kecil"><span id="info-baris">0</span> dari {{ $maks }} baris (satu nota = satu formulir kertas).</p>
 
     <div class="aksi">
-        <button type="submit" class="btn btn-primary" id="tombol-simpan">Terbitkan nota</button>
+        <button type="submit" class="btn btn-keluar" id="tombol-simpan">Terbitkan nota</button>
         <a href="{{ route('keluar.index') }}" class="btn btn-ghost">Batal</a>
     </div>
 </form>
 
 <script>window.SIMBA_KELUAR = @json(['urlCari' => route('api.barang.cari'), 'maks' => $maks, 'awal' => $awal]);</script>
 <script src="{{ asset('js/keluar.js') }}"></script>
+<script src="{{ asset('js/tanggal-mundur.js') }}"></script>
 @endsection

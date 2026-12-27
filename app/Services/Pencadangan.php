@@ -6,8 +6,12 @@ namespace App\Services;
 
 use DateTimeImmutable;
 use DateTimeInterface;
+use FilesystemIterator;
+use Illuminate\Support\Facades\Storage;
 use PDO;
 use PDOException;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
 use RuntimeException;
 use Throwable;
 
@@ -37,6 +41,7 @@ final class Pencadangan
         private readonly string $mysql = 'mysql',
         private readonly int $simpanHari = 30,
         private readonly array $opsiDump = [],
+        private readonly ?string $folderLampiran = null,
     ) {
     }
 
@@ -62,7 +67,56 @@ final class Pencadangan
             (string) config('simba.cadangan.mysql', 'mysql'),
             (int) config('simba.cadangan.simpan_hari', 30),
             (array) config('simba.cadangan.opsi_dump', []),
+            self::folderLampiranDariKonfigurasi(),
         );
+    }
+
+    /** Lokasi fisik folder lampiran nota (FR-37), atau null bila disk lampiran tidak berbasis folder lokal. */
+    private static function folderLampiranDariKonfigurasi(): ?string
+    {
+        try {
+            $disk = Storage::disk((string) config('simba.lampiran.disk', 'local'));
+
+            return $disk->path(trim((string) config('simba.lampiran.folder', 'lampiran-nota'), '/'));
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Salin lampiran nota ke folder salinan kedua secara bertahap: yang sudah ada dengan ukuran sama dilewati. Nama berkas
+     * lampiran dibuat sistem dan isinya tidak pernah diubah, jadi cukup menyalin yang baru. Lampiran yang dihapus dari
+     * SIMBA sengaja dibiarkan di salinan. Hasilnya jumlah berkas yang baru disalin.
+     */
+    public static function salinLampiran(string $sumber, string $tujuanInduk): int
+    {
+        if (! is_dir($sumber)) {
+            return 0;
+        }
+        $tujuan = rtrim($tujuanInduk, '/\\') . DIRECTORY_SEPARATOR . 'lampiran-nota';
+        $dasar = rtrim($sumber, '/\\');
+        $disalin = 0;
+        $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dasar, FilesystemIterator::SKIP_DOTS));
+        foreach ($it as $berkas) {
+            if (! $berkas->isFile()) {
+                continue;
+            }
+            $relatif = substr($berkas->getPathname(), strlen($dasar) + 1);
+            $tujuanBerkas = $tujuan . DIRECTORY_SEPARATOR . $relatif;
+            if (is_file($tujuanBerkas) && filesize($tujuanBerkas) === $berkas->getSize()) {
+                continue;
+            }
+            $folder = dirname($tujuanBerkas);
+            if (! is_dir($folder) && ! @mkdir($folder, 0775, true) && ! is_dir($folder)) {
+                throw new RuntimeException('Tidak bisa membuat folder salinan lampiran: ' . $folder);
+            }
+            if (! @copy($berkas->getPathname(), $tujuanBerkas)) {
+                throw new RuntimeException("Salinan lampiran gagal: {$relatif}. Periksa folder salinan atau perangkatnya.");
+            }
+            $disalin++;
+        }
+
+        return $disalin;
     }
 
     public function folder(): string
@@ -73,7 +127,7 @@ final class Pencadangan
     /**
      * Buat cadangan: dump, periksa kelengkapan, kompres, salin ke folder kedua, lalu rapikan yang lama.
      *
-     * @return array{berkas: string, ukuran: int, salinan: ?string, dihapus: string[]}
+     * @return array{berkas: string, ukuran: int, salinan: ?string, dihapus: string[], lampiran_disalin: ?int}
      */
     public function buat(?DateTimeInterface $waktu = null): array
     {
@@ -116,12 +170,19 @@ final class Pencadangan
             $salinan = $tujuan;
         }
 
+        // Lampiran nota adalah berkas di disk, bukan isi database: tanpa ini, memulihkan cadangan database saja
+        // meninggalkan catatan lampiran yang berkasnya hilang.
+        $lampiranDisalin = null;
+        if ($salinan !== null && $this->folderLampiran !== null) {
+            $lampiranDisalin = self::salinLampiran($this->folderLampiran, (string) $this->folderSalinan);
+        }
+
         $dihapus = $this->bersihkan($this->folder, $waktu);
         if ($salinan !== null) {
             $dihapus = array_merge($dihapus, $this->bersihkan((string) $this->folderSalinan, $waktu));
         }
 
-        return ['berkas' => $gz, 'ukuran' => (int) filesize($gz), 'salinan' => $salinan, 'dihapus' => $dihapus];
+        return ['berkas' => $gz, 'ukuran' => (int) filesize($gz), 'salinan' => $salinan, 'dihapus' => $dihapus, 'lampiran_disalin' => $lampiranDisalin];
     }
 
     /**

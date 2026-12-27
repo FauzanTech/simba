@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\PeriodeTerkunci;
 use App\Models\Barang;
 use App\Models\MutasiStok;
 use App\Services\AuditService;
@@ -103,6 +104,8 @@ class PenyesuaianController extends Controller
 
                 return ['barang' => $barang, 'sebelum' => $sebelum, 'delta' => $delta];
             });
+        } catch (PeriodeTerkunci $e) {
+            return back()->withInput()->withErrors(['tanggal' => $e->getMessage()]);
         } catch (RuntimeException $e) {
             return back()->withInput()->withErrors(['jumlah' => $e->getMessage()]);
         }

@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('judul', 'Jejak Audit')
 @section('isi')
-<h1>Jejak Audit <small>hanya-tambah: tidak bisa diubah atau dihapus (FR-03)</small></h1>
+<h1>Jejak Audit <small>hanya-tambah: tidak bisa diubah atau dihapus</small></h1>
 <form method="get" class="saring">
     <label>Objek
         <select name="objek">
@@ -15,7 +15,7 @@
     <label>Pengguna <input type="text" name="pengguna" value="{{ request('pengguna') }}"></label>
     <button type="submit" class="btn">Terapkan</button>
 </form>
-<table class="tabel">
+<div class="tabel-wadah"><table class="tabel">
     <thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Objek</th><th>Rincian</th><th>IP</th></tr></thead>
     <tbody>
     @forelse ($log as $l)
@@ -36,6 +36,6 @@
         <tr><td colspan="6" class="muted">Belum ada catatan.</td></tr>
     @endforelse
     </tbody>
-</table>
+</table></div>
 @include('partials.pager', ['p' => $log])
 @endsection

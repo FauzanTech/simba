@@ -9,6 +9,9 @@ use App\Http\Controllers\CadanganController;
 use App\Http\Controllers\BarangKeluarController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ImporUcController;
+use App\Http\Controllers\KategoriController;
+use App\Http\Controllers\LampiranNotaController;
+use App\Http\Controllers\PenyerahanRekapController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\PegawaiController;
 use App\Http\Controllers\PengaturanController;
@@ -29,7 +32,7 @@ $rekon = $sakti; // Admin, Pengurus Barang, dan Operator SAKTI melakukan rekonsi
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'formMasuk'])->name('login');
-    Route::post('/login', [AuthController::class, 'proses'])->middleware('throttle:10,1')->name('login.proses');
+    Route::post('/login', [AuthController::class, 'proses'])->middleware('throttle:60,1')->name('login.proses');
 });
 
 Route::middleware('auth')->group(function () use ($tulis, $lihat, $adminSaja, $sakti, $rekon) {
@@ -43,9 +46,9 @@ Route::middleware('auth')->group(function () use ($tulis, $lihat, $adminSaja, $s
     Route::get('/stok/{barang}/kartu', [StokController::class, 'kartu'])->whereNumber('barang')->name('stok.kartu');
     Route::get('/masuk', [BarangMasukController::class, 'index'])->name('masuk.index');
     Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
-    Route::get('/laporan/{jenis}', [LaporanController::class, 'tampil'])->whereIn('jenis', ['stok', 'mutasi', 'pengambilan'])->name('laporan.tampil');
-    Route::get('/laporan/{jenis}/excel', [LaporanController::class, 'excel'])->whereIn('jenis', ['stok', 'mutasi', 'pengambilan'])->name('laporan.excel');
-    Route::get('/laporan/{jenis}/pdf', [LaporanController::class, 'pdf'])->whereIn('jenis', ['stok', 'mutasi', 'pengambilan'])->name('laporan.pdf');
+    Route::get('/laporan/{jenis}', [LaporanController::class, 'tampil'])->whereIn('jenis', ['stok', 'mutasi', 'pengambilan', 'selisih', 'kartu', 'daftar-bst', 'ketepatan'])->name('laporan.tampil');
+    Route::get('/laporan/{jenis}/excel', [LaporanController::class, 'excel'])->whereIn('jenis', ['stok', 'mutasi', 'pengambilan', 'selisih', 'kartu', 'daftar-bst', 'ketepatan'])->name('laporan.excel');
+    Route::get('/laporan/{jenis}/pdf', [LaporanController::class, 'pdf'])->whereIn('jenis', ['stok', 'mutasi', 'pengambilan', 'selisih', 'kartu', 'daftar-bst', 'ketepatan'])->name('laporan.pdf');
 
     // Admin, Pengurus Barang (tulis)
     Route::middleware($tulis)->group(function () {
@@ -63,6 +66,8 @@ Route::middleware('auth')->group(function () use ($tulis, $lihat, $adminSaja, $s
         Route::get('/masuk/baru', [BarangMasukController::class, 'create'])->name('masuk.create');
         Route::post('/masuk', [BarangMasukController::class, 'store'])->name('masuk.store');
         Route::post('/masuk/{masuk}/batal', [BarangMasukController::class, 'batal'])->whereNumber('masuk')->name('masuk.batal');
+        Route::post('/masuk/{masuk}/lampiran', [LampiranNotaController::class, 'simpan'])->whereNumber('masuk')->name('masuk.lampiran.simpan');
+        Route::delete('/masuk/{masuk}/lampiran/{lampiran}', [LampiranNotaController::class, 'hapus'])->whereNumber(['masuk', 'lampiran'])->name('masuk.lampiran.hapus');
 
         Route::get('/impor-uc', [ImporUcController::class, 'index'])->name('impor.index');
         Route::post('/impor-uc', [ImporUcController::class, 'unggah'])->name('impor.unggah');
@@ -76,6 +81,11 @@ Route::middleware('auth')->group(function () use ($tulis, $lihat, $adminSaja, $s
 
         Route::get('/penyesuaian', [PenyesuaianController::class, 'index'])->name('penyesuaian.index');
         Route::post('/penyesuaian', [PenyesuaianController::class, 'store'])->name('penyesuaian.store');
+
+        Route::get('/kategori', [KategoriController::class, 'index'])->name('kategori.index');
+        Route::post('/kategori', [KategoriController::class, 'simpan'])->name('kategori.simpan');
+        Route::put('/kategori/{kategori}', [KategoriController::class, 'perbarui'])->whereNumber('kategori')->name('kategori.perbarui');
+        Route::delete('/kategori/{kategori}', [KategoriController::class, 'hapus'])->whereNumber('kategori')->name('kategori.hapus');
 
         Route::get('/pegawai', [PegawaiController::class, 'index'])->name('pegawai.index');
         Route::post('/pegawai', [PegawaiController::class, 'simpan'])->name('pegawai.simpan');
@@ -102,13 +112,17 @@ Route::middleware('auth')->group(function () use ($tulis, $lihat, $adminSaja, $s
     Route::get('/masuk/{masuk}', [BarangMasukController::class, 'show'])->whereNumber('masuk')->name('masuk.show');
     Route::get('/masuk/{masuk}/bst', [BarangMasukController::class, 'bst'])->whereNumber('masuk')->name('masuk.bst');
     Route::get('/masuk/{masuk}/bst.pdf', [BarangMasukController::class, 'pdf'])->whereNumber('masuk')->name('masuk.pdf');
+    Route::get('/masuk/{masuk}/lampiran/{lampiran}', [LampiranNotaController::class, 'unduh'])->whereNumber(['masuk', 'lampiran'])->name('masuk.lampiran.unduh');
 
     // Admin, Pengurus Barang, Operator SAKTI: tandai BST sudah diinput di SAKTI
     Route::post('/masuk/{masuk}/sakti', [BarangMasukController::class, 'tandaiSakti'])->middleware($sakti)->whereNumber('masuk')->name('masuk.sakti');
+    Route::post('/laporan/pengambilan/serah', [PenyerahanRekapController::class, 'simpan'])->middleware($sakti)->name('rekap.serah');
+    Route::post('/rekap-serah/{serah}/batal', [PenyerahanRekapController::class, 'batal'])->middleware($sakti)->whereNumber('serah')->name('rekap.serah.batal');
 
     // Admin, Pengurus Barang, Operator SAKTI: membuat dan menyelesaikan rekonsiliasi
     Route::middleware($rekon)->group(function () {
         Route::post('/rekonsiliasi', [RekonsiliasiController::class, 'unggah'])->name('rekon.unggah');
+        Route::post('/rekonsiliasi/manual', [RekonsiliasiController::class, 'manual'])->name('rekon.manual');
         Route::post('/rekonsiliasi/{rekon}/catatan', [RekonsiliasiController::class, 'catatan'])->whereNumber('rekon')->name('rekon.catatan');
         Route::post('/rekonsiliasi/{rekon}/selesai', [RekonsiliasiController::class, 'selesai'])->whereNumber('rekon')->name('rekon.selesai');
         Route::delete('/rekonsiliasi/{rekon}', [RekonsiliasiController::class, 'hapus'])->whereNumber('rekon')->name('rekon.hapus');

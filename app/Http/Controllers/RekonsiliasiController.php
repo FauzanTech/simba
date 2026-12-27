@@ -7,12 +7,16 @@ use App\Models\RekonsiliasiBaris;
 use App\Services\AuditService;
 use App\Services\Laporan\Ekspor;
 use App\Services\Laporan\LaporanBuilder;
+use App\Services\PeriodeKunci;
 use App\Services\RekonsiliasiService;
+use App\Services\SaldoManualParser;
 use App\Support\Pesan;
+use App\Support\Tanggal;
 use App\Support\Teks;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
@@ -34,8 +38,8 @@ class RekonsiliasiController extends Controller
     {
         $request->validate([
             'berkas' => ['required', 'file', 'max:20480', function ($atribut, $nilai, $gagal) {
-                if (strtolower((string) $nilai->getClientOriginalExtension()) !== 'xlsx') {
-                    $gagal('Berkas harus berformat .xlsx (hasil ekspor UC dari SAKTI).');
+                if (! in_array(strtolower((string) $nilai->getClientOriginalExtension()), ['xlsx', 'csv'], true)) {
+                    $gagal('Berkas harus berformat .xlsx (hasil ekspor UC dari SAKTI) atau .csv.');
                 }
             }],
             'tanggal_acuan' => ['nullable', 'date', 'before_or_equal:today'],
@@ -52,6 +56,32 @@ class RekonsiliasiController extends Controller
         } catch (RuntimeException $e) {
             return back()->withErrors(['berkas' => $e->getMessage()]);
         }
+
+        return redirect()->route('rekon.show', $rekon);
+    }
+
+    /** FR-61: saldo SAKTI diketik atau ditempel (tanpa berkas UC), mis. untuk memeriksa sebagian barang. */
+    public function manual(Request $request, RekonsiliasiService $layanan): RedirectResponse
+    {
+        $data = $request->validate([
+            'tanggal_acuan' => ['required', 'date', 'before_or_equal:today'],
+            'daftar' => ['required', 'string', 'max:300000'],
+            'lengkap' => ['nullable', 'boolean'],
+        ], Pesan::validasi(), ['tanggal_acuan' => 'Tanggal acuan', 'daftar' => 'Daftar saldo SAKTI']);
+
+        $hasil = SaldoManualParser::baca($data['daftar'], $layanan->barangUntukManual());
+        if ($hasil['galat'] !== []) {
+            $pesan = array_slice($hasil['galat'], 0, 10);
+            if (count($hasil['galat']) > 10) {
+                $pesan[] = 'Dan ' . (count($hasil['galat']) - 10) . ' baris lain yang juga bermasalah. Perbaiki yang di atas dulu.';
+            }
+            throw ValidationException::withMessages(['daftar' => $pesan]);
+        }
+        if ($hasil['baris'] === []) {
+            throw ValidationException::withMessages(['daftar' => 'Tidak ada baris yang bisa dibaca.']);
+        }
+
+        $rekon = $layanan->buatManual($hasil['baris'], $data['tanggal_acuan'], (int) $request->user()->id, $request->boolean('lengkap'));
 
         return redirect()->route('rekon.show', $rekon);
     }
@@ -131,7 +161,13 @@ class RekonsiliasiController extends Controller
         $rekon->save();
         AuditService::catat('selesai', 'rekonsiliasi', $rekon->id, ['status' => 'draft'], ['status' => 'selesai']);
 
-        return back()->with('sukses', 'Rekonsiliasi diselesaikan. Hasilnya terkunci dan bisa diunduh sebagai Excel atau PDF.');
+        $pesan = 'Rekonsiliasi diselesaikan. Hasilnya terkunci dan bisa diunduh sebagai Excel atau PDF.';
+        $kunci = PeriodeKunci::tanggal();
+        if ($kunci !== null && $rekon->lengkap && Rekonsiliasi::query()->pengunci()->whereKey($rekon->id)->exists()) {
+            $pesan .= ' Karena hasilnya bersih dan kunci periode aktif, transaksi bertanggal sampai ' . Tanggal::pendek($kunci) . ' kini ditolak.';
+        }
+
+        return back()->with('sukses', $pesan);
     }
 
     public function hapus(Rekonsiliasi $rekon): RedirectResponse
