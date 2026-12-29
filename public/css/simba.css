@@ -1,6 +1,6 @@
 /* SIMBA. Satu lembar gaya tanpa proses build.
    Warna arah mutasi diambil dari logo BPS dan artinya tetap di semua halaman: biru = masuk, jingga = keluar. */
-@font-face { font-family: "Public Sans"; src: url("../fonts/public-sans.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans"; src: url("../fonts/ibm-plex-sans.woff2") format("woff2"); font-weight: 100 700; font-display: swap; }
 
 :root {
   /* Netral hangat (kertas), biru, hijau, dan jingga dari logo BPS. */
@@ -11,8 +11,14 @@
   --masuk: #0a62a6; --keluar: #e8731c; --hijau-bps: #5fa32a;
   --hijau: #2f6414; --hijau-muda: #edf5e4; --merah: #a8291c; --merah-muda: #fcebe6; --kuning: #7d4b00; --kuning-muda: #fdeed3;
   --aksi: #0a62a6; --aksi-tua: #084c82; --aksi-keluar: #b8520b; --aksi-keluar-tua: #964208; --menu-aktif: #0d3a62;
-  --garis-sorot: #a89b88; --isyarat: #7c7164; --netral-muda: #f1ebe1; --sorot: rgba(66, 48, 24, .06); --bayang: rgba(66, 48, 24, .12);
+  --garis-sorot: #a89b88; --isyarat: #7c7164; --netral-muda: #f1ebe1; --bayang: rgba(66, 48, 24, .12);
   --panel: #f7a654; --panel-teks: #0d2f50;
+  /* Tombol: isi berwarna, dan saat disorot menjadi pekat dengan teks putih. */
+  --t-biru: #cfe3f5; --t-biru-garis: #86b5dd; --t-biru-teks: #084c82; --t-biru-sorot: #0a62a6;
+  --t-tenang: #cdd9e4; --t-tenang-garis: #97adc1; --t-tenang-teks: #213d56; --t-tenang-sorot: #3d5a75;
+  --t-hijau: #d3e8bf; --t-hijau-garis: #93c06e; --t-hijau-teks: #27530f; --t-hijau-sorot: #3a7518;
+  --t-merah: #f8d2c9; --t-merah-garis: #e0988a; --t-merah-teks: #8c2115; --t-merah-sorot: #a8291c;
+  --baris-sorot: #dfecf8;
   color-scheme: light;
   --r-kontrol: 8px; --r-kartu: 12px;
   --gerak: 140ms cubic-bezier(.2, 0, 0, 1);
@@ -29,14 +35,19 @@
     --masuk: #3d8fd6; --keluar: #e8731c;
     --hijau: #abd98a; --hijau-muda: #26361b; --merah: #ffb3a6; --merah-muda: #472119; --kuning: #f5cd82; --kuning-muda: #433212;
     --aksi: #1a6fb5; --aksi-tua: #0f5d9c; --menu-aktif: #ffe6cd;
-    --garis-sorot: #857a6b; --isyarat: #a09586; --netral-muda: #3a342d; --sorot: rgba(255, 240, 220, .07); --bayang: rgba(0, 0, 0, .5);
+    --garis-sorot: #857a6b; --isyarat: #a09586; --netral-muda: #3a342d; --bayang: rgba(0, 0, 0, .5);
+    --t-biru: #1c4363; --t-biru-garis: #3b729d; --t-biru-teks: #d2e8fb; --t-biru-sorot: #1f78c2;
+    --t-tenang: #3a4957; --t-tenang-garis: #5e7284; --t-tenang-teks: #dde7f0; --t-tenang-sorot: #587089;
+    --t-hijau: #2f491e; --t-hijau-garis: #557d38; --t-hijau-teks: #d5efc0; --t-hijau-sorot: #45801f;
+    --t-merah: #5a2b22; --t-merah-garis: #954f40; --t-merah-teks: #ffd3ca; --t-merah-sorot: #b83c2c;
+    --baris-sorot: #263645;
     --panel: #6e3a0d; --panel-teks: #ffeedb;
   }
 }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
-body { font-family: "Public Sans", "Segoe UI", Arial, sans-serif; font-size: 14px; line-height: 20px; color: var(--teks); background: var(--latar); }
+body { font-family: "IBM Plex Sans", "Segoe UI", Arial, sans-serif; font-size: 14px; line-height: 20px; color: var(--teks); background: var(--latar); }
 .r, .angka, .arus, input[type=number] { font-variant-numeric: tabular-nums; }
 [hidden] { display: none !important; }
 a { color: var(--biru); text-decoration: none; }
@@ -89,8 +100,8 @@ h3 { font-size: 14px; line-height: 20px; font-weight: 600; margin: 24px 0 12px; 
 .akun-aksi .ikon { color: #9dbad4; }
 [data-tema=gelap] .saat-terang, [data-tema=terang] .saat-gelap { display: none; }
 .tombol-lipat { display: grid; place-items: center; width: 32px; height: 32px; margin-left: auto; margin-right: -8px; padding: 0; border: 0; border-radius: var(--r-kontrol); background: none; color: #b9cee1; cursor: pointer; flex: none; }
-.login > .tombol-tema { position: absolute; top: 20px; left: 20px; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 12px; border: 0; border-radius: var(--r-kontrol); background: none; font: inherit; color: var(--teks-2); cursor: pointer; }
-.login > .tombol-tema:hover { background: var(--sorot); }
+.login > .tombol-tema { position: absolute; top: 20px; left: 20px; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 12px; border: 1px solid var(--t-tenang-garis); border-radius: var(--r-kontrol); background: var(--t-tenang); font: inherit; color: var(--t-tenang-teks); cursor: pointer; }
+.login > .tombol-tema:hover { background: var(--t-tenang-sorot); color: #fff; }
 
 /* Menu samping ditutup: tinggal ikon. Teks tetap ada untuk pembaca layar, namanya muncul saat disorot. */
 @media (min-width: 901px) {
@@ -148,7 +159,7 @@ h3 { font-size: 14px; line-height: 20px; font-weight: 600; margin: 24px 0 12px; 
 .arus-bidang { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: 224px;
   background: linear-gradient(var(--garis), var(--garis)) 0 0 / 100% 1px no-repeat, linear-gradient(var(--garis-kuat), var(--garis-kuat)) 0 112px / 100% 1px no-repeat, linear-gradient(var(--garis), var(--garis)) 0 100% / 100% 1px no-repeat; }
 .arus-minggu { position: relative; display: grid; grid-template-rows: 112px 112px; justify-items: center; border-radius: 4px; outline-offset: -2px; }
-.arus-minggu:hover, .arus-minggu:focus-visible { background: var(--sorot); }
+.arus-minggu:hover, .arus-minggu:focus-visible { background: var(--baris-sorot); }
 .arus-minggu i { display: block; width: min(24px, 60%); }
 .arus-minggu .b-masuk { align-self: end; background: var(--masuk); border-radius: 4px 4px 0 0; }
 .arus-minggu .b-keluar { align-self: start; background: var(--keluar); border-radius: 0 0 4px 4px; margin-top: 1px; }
@@ -175,7 +186,7 @@ table.tabel th, table.tabel td { padding: 10px 12px; border-bottom: 1px solid va
 table.tabel th:first-child, table.tabel td:first-child { padding-left: 16px; } table.tabel th:last-child, table.tabel td:last-child { padding-right: 16px; }
 table.tabel th { background: var(--permukaan-2); font-size: 13px; font-weight: 500; color: var(--teks-2); white-space: nowrap; }
 table.tabel > :last-child > tr:last-child > td { border-bottom: 0; }
-table.tabel tbody tr { transition: background-color var(--gerak); } table.tabel tbody tr:hover { background: var(--permukaan-2); }
+table.tabel tbody tr { transition: background-color var(--gerak); } table.tabel tbody tr:hover { background: var(--baris-sorot); }
 table.tabel th.r, table.tabel td.r { text-align: right; } table.tabel th.c, table.tabel td.c { text-align: center; }
 table.tabel tr.redup td { color: var(--abu); }
 table.tabel td .btn-kecil { margin: -4px 0; }
@@ -193,14 +204,15 @@ form.saring { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margi
 label { display: block; font-size: 13px; color: var(--teks-2); font-weight: 500; }
 label input, label select, label textarea { margin-top: 4px; }
 input[type=text], input[type=search], input[type=date], input[type=number], input[type=password], select, textarea {
-  width: 100%; min-height: 36px; padding: 7px 10px; border: 1px solid var(--garis-kuat); border-radius: var(--r-kontrol); font: 400 14px/20px "Public Sans", "Segoe UI", Arial, sans-serif; color: var(--teks); background: var(--permukaan); transition: border-color var(--gerak); }
+  width: 100%; min-height: 36px; padding: 7px 10px; border: 1px solid var(--garis-kuat); border-radius: var(--r-kontrol); font: 400 14px/20px "IBM Plex Sans", "Segoe UI", Arial, sans-serif; color: var(--teks); background: var(--permukaan); transition: border-color var(--gerak); }
 input::placeholder, textarea::placeholder { color: var(--isyarat); }
 input:hover, select:hover, textarea:hover { border-color: var(--garis-sorot); }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--biru); outline-offset: -1px; border-color: var(--biru); }
 input:disabled { background: var(--latar); color: var(--abu); }
 input[type=checkbox] { accent-color: var(--biru); width: 16px; height: 16px; }
 input[type=file] { display: block; max-width: 100%; font: inherit; font-weight: 400; color: var(--teks-2); }
-input[type=file]::file-selector-button { font: inherit; font-weight: 500; color: var(--teks); background: var(--permukaan); border: 1px solid var(--garis-kuat); border-radius: var(--r-kontrol); padding: 7px 14px; margin-right: 12px; cursor: pointer; }
+input[type=file]::file-selector-button { font: inherit; font-weight: 500; color: var(--t-biru-teks); background: var(--t-biru); border: 1px solid var(--t-biru-garis); border-radius: var(--r-kontrol); padding: 7px 14px; margin-right: 12px; cursor: pointer; }
+input[type=file]::file-selector-button:hover { background: var(--t-biru-sorot); border-color: var(--t-biru-sorot); color: #fff; }
 form.saring label { display: grid; } form.saring input, form.saring select { min-width: 152px; max-width: 100%; }
 input[type=date] { height: 36px; }
 .sebaris { display: flex; gap: 8px; align-items: center; } .sebaris input[type=text] { max-width: 360px; } .sebaris .btn-kecil { margin: 0 !important; }
@@ -216,19 +228,20 @@ small.catatan { display: block; color: var(--abu); font-size: 13px; line-height:
 small.catatan-grup { margin: -8px 0 16px; }
 .cek { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; font-size: 14px; color: var(--teks); } .cek input { flex: none; margin: 2px 0 0; }
 
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 7px 14px; border-radius: var(--r-kontrol); border: 1px solid var(--garis-kuat); background: var(--permukaan); color: var(--teks); font: 500 14px/20px "Public Sans", "Segoe UI", Arial, sans-serif; cursor: pointer; white-space: nowrap; transition: background-color var(--gerak), border-color var(--gerak); }
-.btn:hover { text-decoration: none; background: var(--latar); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 7px 14px; border-radius: var(--r-kontrol); border: 1px solid var(--t-biru-garis); background: var(--t-biru); color: var(--t-biru-teks); font: 500 14px/20px "IBM Plex Sans", "Segoe UI", Arial, sans-serif; cursor: pointer; white-space: nowrap; transition: background-color var(--gerak), border-color var(--gerak), color var(--gerak); }
+.btn:hover { text-decoration: none; background: var(--t-biru-sorot); border-color: var(--t-biru-sorot); color: #fff; }
 .btn .ikon { width: 16px; height: 16px; }
 .btn-primary { background: var(--aksi); border-color: var(--aksi); color: #fff; } .btn-primary:hover { background: var(--aksi-tua); border-color: var(--aksi-tua); }
 .btn-keluar { background: var(--aksi-keluar); border-color: var(--aksi-keluar); color: #fff; } .btn-keluar:hover { background: var(--aksi-keluar-tua); border-color: var(--aksi-keluar-tua); }
-.btn-danger { color: var(--merah); } .btn-danger:hover { background: var(--merah-muda); border-color: var(--merah); }
-.btn-ghost { background: transparent; border-color: transparent; color: var(--teks-2); } .btn-ghost:hover { background: var(--sorot); }
-.btn-kecil { min-height: 28px; padding: 3px 10px; font-size: 13px; border-color: var(--garis); background: var(--permukaan); border-radius: 6px; }
+.btn-danger { background: var(--t-merah); border-color: var(--t-merah-garis); color: var(--t-merah-teks); } .btn-danger:hover { background: var(--t-merah-sorot); border-color: var(--t-merah-sorot); }
+.btn-hijau { background: var(--t-hijau); border-color: var(--t-hijau-garis); color: var(--t-hijau-teks); } .btn-hijau:hover { background: var(--t-hijau-sorot); border-color: var(--t-hijau-sorot); }
+.btn-ghost { background: var(--t-tenang); border-color: var(--t-tenang-garis); color: var(--t-tenang-teks); } .btn-ghost:hover { background: var(--t-tenang-sorot); border-color: var(--t-tenang-sorot); }
+.btn-kecil { min-height: 28px; padding: 3px 10px; font-size: 13px; border-radius: 6px; }
 .btn:disabled, .btn.off { opacity: .5; cursor: default; pointer-events: none; }
 form.inline { display: inline; } .aksi { margin-top: 20px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .aksi-atas { margin: 0 0 16px; }
 .tab { display: flex; gap: 4px; margin: 20px 0 12px; flex-wrap: wrap; }
-.tab a { padding: 6px 12px; border-radius: var(--r-kontrol); color: var(--teks-2); } .tab a:hover { background: var(--sorot); text-decoration: none; }
-.tab a.on { background: var(--jingga-muda); color: var(--jingga-tua); font-weight: 500; }
+.tab a { padding: 5px 12px; border: 1px solid var(--t-tenang-garis); border-radius: var(--r-kontrol); background: var(--t-tenang); color: var(--t-tenang-teks); transition: background-color var(--gerak), color var(--gerak); } .tab a:hover { background: var(--t-tenang-sorot); color: #fff; text-decoration: none; }
+.tab a.on { background: var(--aksi-keluar); border-color: var(--aksi-keluar); color: #fff; font-weight: 500; }
 .pager { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: center; margin: 20px 0; color: var(--abu); }
 
 /* Pencarian barang */

@@ -166,7 +166,7 @@
     tr.appendChild(tdKet);
 
     var tdHapus = el('td');
-    var hapus = el('button', 'btn btn-ghost btn-kecil', 'Hapus');
+    var hapus = el('button', 'btn btn-danger btn-kecil', 'Hapus');
     hapus.type = 'button';
     hapus.addEventListener('click', function () { delete dipilih[item.id]; tr.remove(); perbarui(); cari.focus(); });
     tdHapus.appendChild(hapus);

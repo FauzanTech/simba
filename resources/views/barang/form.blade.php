@@ -71,7 +71,7 @@
                             <form method="post" action="{{ route('barang.satuan.hapus', [$barang, $s]) }}" class="inline" onsubmit="return confirm('Hapus satuan ini?')">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="btn btn-ghost btn-kecil">Hapus</button>
+                                <button type="submit" class="btn btn-danger btn-kecil">Hapus</button>
                             </form>
                         </td>
                     </tr>

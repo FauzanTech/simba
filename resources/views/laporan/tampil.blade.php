@@ -7,7 +7,7 @@
 <div class="aksi aksi-atas">
     <a href="{{ route('laporan.excel', ['jenis' => $jenis] + $query) }}" class="btn btn-primary"><x-ikon nama="unduh" /> Unduh Excel</a>
     <a href="{{ route('laporan.pdf', ['jenis' => $jenis, 'unduh' => 1] + $query) }}" class="btn"><x-ikon nama="unduh" /> Unduh PDF</a>
-    <a href="{{ route('laporan.pdf', ['jenis' => $jenis] + $query) }}" target="_blank" class="btn btn-ghost">Pratinjau PDF</a>
+    <a href="{{ route('laporan.pdf', ['jenis' => $jenis] + $query) }}" target="_blank" class="btn">Pratinjau PDF</a>
     <a href="{{ route('laporan.index') }}" class="btn btn-ghost">Laporan lain</a>
 </div>
 

@@ -6,7 +6,7 @@
 <title>Masuk · SIMBA</title>
 @include('partials.tema')
 <link rel="icon" href="{{ asset('img/logo-bps.png') }}">
-<link rel="preload" href="{{ asset('fonts/public-sans.woff2') }}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{ asset('fonts/ibm-plex-sans.woff2') }}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ asset('css/simba.css') }}?v={{ filemtime(public_path('css/simba.css')) }}">
 </head>
 <body class="hal-masuk">

@@ -71,7 +71,7 @@
                     ·
                     <form method="post" action="{{ route('barang.toggle', $b) }}" class="inline">
                         @csrf
-                        <button type="submit" class="btn btn-ghost btn-kecil">{{ $b->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</button>
+                        <button type="submit" class="btn {{ $b->aktif ? 'btn-ghost' : 'btn-hijau' }} btn-kecil">{{ $b->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</button>
                     </form>
                 @endif
             </td>

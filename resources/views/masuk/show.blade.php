@@ -24,12 +24,12 @@
     <a href="{{ route('masuk.bst', $masuk) }}" target="_blank" class="btn btn-primary"><x-ikon nama="cetak" /> Buka BST (cetak)</a>
     <a href="{{ route('masuk.pdf', ['masuk' => $masuk, 'unduh' => 1]) }}" class="btn"><x-ikon nama="unduh" /> Unduh PDF</a>
     @if ($tulis)
-        <a href="{{ route('masuk.create', ['salin' => $masuk->id]) }}" class="btn btn-ghost">Buat pengganti (salin)</a>
+        <a href="{{ route('masuk.create', ['salin' => $masuk->id]) }}" class="btn">Buat pengganti (salin)</a>
     @endif
     @if ($bisaSakti && ! $masuk->dibatalkan())
         <form method="post" action="{{ route('masuk.sakti', $masuk) }}" class="inline">
             @csrf
-            <button type="submit" class="btn btn-ghost">{{ $masuk->sudahDiinputSakti() ? 'Cabut tanda SAKTI' : 'Tandai sudah diinput di SAKTI' }}</button>
+            <button type="submit" class="btn {{ $masuk->sudahDiinputSakti() ? 'btn-ghost' : 'btn-hijau' }}">{{ $masuk->sudahDiinputSakti() ? 'Cabut tanda SAKTI' : 'Tandai sudah diinput di SAKTI' }}</button>
         </form>
     @endif
     <a href="{{ route('masuk.index') }}" class="btn btn-ghost">Kembali</a>
@@ -118,12 +118,12 @@
                 <td class="r">{{ number_format(max(1, (int) ceil($l->ukuran / 1024)), 0, ',', '.') }} KB</td>
                 <td class="kecil">{{ $l->pengunggah->name ?? '-' }} · {{ $l->created_at?->format('d/m/Y H:i') }}</td>
                 <td>
-                    <a href="{{ route('masuk.lampiran.unduh', ['masuk' => $masuk, 'lampiran' => $l, 'unduh' => 1]) }}" class="btn btn-ghost btn-kecil">Unduh</a>
+                    <a href="{{ route('masuk.lampiran.unduh', ['masuk' => $masuk, 'lampiran' => $l, 'unduh' => 1]) }}" class="btn btn-kecil">Unduh</a>
                     @if ($tulis && ! $masuk->dibatalkan())
                         <form method="post" action="{{ route('masuk.lampiran.hapus', [$masuk, $l]) }}" class="inline" onsubmit="return confirm('Hapus lampiran ini? Penghapusan tercatat di jejak audit.')">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="btn btn-ghost btn-kecil">Hapus</button>
+                            <button type="submit" class="btn btn-danger btn-kecil">Hapus</button>
                         </form>
                     @endif
                 </td>

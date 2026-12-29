@@ -32,7 +32,7 @@
 </div>
 
 <div class="aksi aksi-atas">
-    <a href="{{ route('rekon.excel', $rekon) }}" class="btn"><x-ikon nama="unduh" /> Excel</a>
+    <a href="{{ route('rekon.excel', $rekon) }}" class="btn btn-hijau"><x-ikon nama="unduh" /> Excel</a>
     <a href="{{ route('rekon.pdf', ['rekon' => $rekon, 'unduh' => 1]) }}" class="btn"><x-ikon nama="unduh" /> PDF</a>
     @if ($bolehUbah)
         <form method="post" action="{{ route('rekon.selesai', $rekon) }}" class="inline" onsubmit="return confirm('Selesaikan rekonsiliasi? Catatan akan terkunci.')">

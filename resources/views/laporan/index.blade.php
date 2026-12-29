@@ -11,7 +11,7 @@
             <label class="cek"><input type="checkbox" name="kosong" value="1"> Termasuk barang berstok kosong</label>
             <div class="aksi">
                 <button type="submit" class="btn btn-primary" formaction="{{ route('laporan.tampil', 'stok') }}">Lihat</button>
-                <button type="submit" class="btn" formaction="{{ route('laporan.excel', 'stok') }}">Excel</button>
+                <button type="submit" class="btn btn-hijau" formaction="{{ route('laporan.excel', 'stok') }}">Excel</button>
                 <button type="submit" class="btn" formaction="{{ route('laporan.pdf', 'stok') }}" formtarget="_blank">PDF</button>
             </div>
         </form>
@@ -35,7 +35,7 @@
             </div>
             <div class="aksi">
                 <button type="submit" class="btn btn-primary" formaction="{{ route('laporan.tampil', 'mutasi') }}">Lihat</button>
-                <button type="submit" class="btn" formaction="{{ route('laporan.excel', 'mutasi') }}">Excel</button>
+                <button type="submit" class="btn btn-hijau" formaction="{{ route('laporan.excel', 'mutasi') }}">Excel</button>
                 <button type="submit" class="btn" formaction="{{ route('laporan.pdf', 'mutasi') }}" formtarget="_blank">PDF</button>
             </div>
         </form>
@@ -66,7 +66,7 @@
             </div>
             <div class="aksi">
                 <button type="submit" class="btn btn-primary" formaction="{{ route('laporan.tampil', 'pengambilan') }}">Lihat</button>
-                <button type="submit" class="btn" formaction="{{ route('laporan.excel', 'pengambilan') }}">Excel</button>
+                <button type="submit" class="btn btn-hijau" formaction="{{ route('laporan.excel', 'pengambilan') }}">Excel</button>
                 <button type="submit" class="btn" formaction="{{ route('laporan.pdf', 'pengambilan') }}" formtarget="_blank">PDF</button>
             </div>
         </form>
@@ -90,7 +90,7 @@
             </div>
             <div class="aksi">
                 <button type="submit" class="btn btn-primary" formaction="{{ route('laporan.tampil', 'selisih') }}">Lihat</button>
-                <button type="submit" class="btn" formaction="{{ route('laporan.excel', 'selisih') }}">Excel</button>
+                <button type="submit" class="btn btn-hijau" formaction="{{ route('laporan.excel', 'selisih') }}">Excel</button>
                 <button type="submit" class="btn" formaction="{{ route('laporan.pdf', 'selisih') }}" formtarget="_blank">PDF</button>
             </div>
         </form>
@@ -119,7 +119,7 @@
             </div>
             <div class="aksi">
                 <button type="submit" class="btn btn-primary" formaction="{{ route('laporan.tampil', 'ketepatan') }}">Lihat</button>
-                <button type="submit" class="btn" formaction="{{ route('laporan.excel', 'ketepatan') }}">Excel</button>
+                <button type="submit" class="btn btn-hijau" formaction="{{ route('laporan.excel', 'ketepatan') }}">Excel</button>
                 <button type="submit" class="btn" formaction="{{ route('laporan.pdf', 'ketepatan') }}" formtarget="_blank">PDF</button>
             </div>
         </form>

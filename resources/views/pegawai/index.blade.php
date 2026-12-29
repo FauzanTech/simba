@@ -55,7 +55,7 @@
                 <a href="{{ route('pegawai.edit', $p) }}">Ubah</a> ·
                 <form method="post" action="{{ route('pegawai.toggle', $p) }}" class="inline">
                     @csrf
-                    <button type="submit" class="btn btn-ghost btn-kecil">{{ $p->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</button>
+                    <button type="submit" class="btn {{ $p->aktif ? 'btn-ghost' : 'btn-hijau' }} btn-kecil">{{ $p->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</button>
                 </form>
             </td>
         </tr>

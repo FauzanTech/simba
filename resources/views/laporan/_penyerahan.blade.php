@@ -60,7 +60,7 @@
                         <form method="post" action="{{ route('rekap.serah.batal', $r) }}" class="inline" onsubmit="var a = prompt('Alasan membatalkan penandaan ini:'); if (!a || a.trim().length < 3) { return false; } this.alasan.value = a; return true;">
                             @csrf
                             <input type="hidden" name="alasan" value="">
-                            <button type="submit" class="btn btn-ghost btn-kecil">Batalkan</button>
+                            <button type="submit" class="btn btn-danger btn-kecil">Batalkan</button>
                         </form>
                     @endunless
                 </td>

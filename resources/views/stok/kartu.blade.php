@@ -17,7 +17,7 @@
     <label>Dari <input type="date" name="dari" value="{{ $dari }}"></label>
     <label>Sampai <input type="date" name="sampai" value="{{ $sampai }}"></label>
     <button type="submit" class="btn">Terapkan</button>
-    <a href="{{ route('laporan.excel', ['jenis' => 'kartu', 'barang' => $barang->id, 'dari' => $dari, 'sampai' => $sampai]) }}" class="btn"><x-ikon nama="unduh" /> Excel</a>
+    <a href="{{ route('laporan.excel', ['jenis' => 'kartu', 'barang' => $barang->id, 'dari' => $dari, 'sampai' => $sampai]) }}" class="btn btn-hijau"><x-ikon nama="unduh" /> Excel</a>
     <a href="{{ route('laporan.pdf', ['jenis' => 'kartu', 'barang' => $barang->id, 'dari' => $dari, 'sampai' => $sampai]) }}" target="_blank" class="btn"><x-ikon nama="cetak" /> PDF / Cetak</a>
     <a href="{{ route('stok.index') }}" class="btn btn-ghost">Kembali ke stok</a>
 </form>

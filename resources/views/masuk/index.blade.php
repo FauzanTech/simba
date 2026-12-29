@@ -23,7 +23,7 @@
     </label>
     <button type="submit" class="btn">Terapkan</button>
     @php $saring = request()->only(['q', 'dari', 'sampai', 'status', 'sakti']); @endphp
-    <a href="{{ route('laporan.excel', ['jenis' => 'daftar-bst'] + $saring) }}" class="btn"><x-ikon nama="unduh" /> Excel</a>
+    <a href="{{ route('laporan.excel', ['jenis' => 'daftar-bst'] + $saring) }}" class="btn btn-hijau"><x-ikon nama="unduh" /> Excel</a>
     <a href="{{ route('laporan.pdf', ['jenis' => 'daftar-bst'] + $saring) }}" target="_blank" class="btn"><x-ikon nama="cetak" /> PDF / Cetak</a>
     @if (auth()->user()->punyaPeran('admin', 'pengurus_barang'))
         <a href="{{ route('masuk.create') }}" class="btn btn-primary"><x-ikon nama="masuk" /> Catat barang masuk</a>

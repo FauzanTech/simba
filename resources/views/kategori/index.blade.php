@@ -23,7 +23,7 @@
                     @csrf
                     @method('PUT')
                     <input type="text" name="nama" value="{{ $k->nama }}" maxlength="100" required>
-                    <button type="submit" class="btn btn-ghost btn-kecil">Simpan nama</button>
+                    <button type="submit" class="btn btn-kecil">Simpan nama</button>
                 </form>
             </td>
             <td class="r"><a href="{{ route('barang.index', ['kategori' => $k->id, 'status' => 'semua']) }}">{{ $k->barang_count }}</a></td>
@@ -31,7 +31,7 @@
                 <form method="post" action="{{ route('kategori.hapus', $k) }}" class="inline" onsubmit="return confirm('Hapus kategori ini?')">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="btn btn-ghost btn-kecil">Hapus</button>
+                    <button type="submit" class="btn btn-danger btn-kecil">Hapus</button>
                 </form>
             </td>
         </tr>
